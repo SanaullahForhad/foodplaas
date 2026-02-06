@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+{% load static i18n %}
+
+{% block title %}{% trans "Register - Foodplaas" %}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0"><i class="fas fa-user-plus me-2"></i> {% trans "Create Account" %}</h4>
+                </div>
+                <div class="card-body p-4">
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">{% trans "First Name" %}</label>
+                                <input type="text" class="form-control" name="first_name" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">{% trans "Last Name" %}</label>
+                                <input type="text" class="form-control" name="last_name" required>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">{% trans "Email Address" %}</label>
+                            <input type="email" class="form-control" name="email" required>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">{% trans "Phone Number" %}</label>
+                            <input type="tel" class="form-control" name="phone" required>
+                        </div>
+                        
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">{% trans "Password" %}</label>
+                                <input type="password" class="form-control" name="password" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">{% trans "Confirm Password" %}</label>
+                                <input type="password" class="form-control" name="password_confirm" required>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-4 form-check">
+                            <input type="checkbox" class="form-check-input" id="register_terms" required>
+                            <label class="form-check-label" for="register_terms">
+                                {% trans "I agree to the" %} <a href="#">{% trans "Terms and Conditions" %}</a> {% trans "and" %} <a href="#">{% trans "Privacy Policy" %}</a>
+                            </label>
+                        </div>
+                        
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="fas fa-user-check me-2"></i> {% trans "Create Account" %}
+                            </button>
+                        </div>
+                    </form>
+                    
+                    <div class="mt-4 text-center">
+                        <p class="mb-2">{% trans "Already have an account?" %}</p>
+                        <a href="{% url 'login' %}" class="btn btn-outline-primary">
+                            {% trans "Login Here" %}
+                        </a>
+                    </div>
+                    
+                    <hr class="my-4">
+                    
+                    <div class="text-center">
+                        <p class="mb-2">{% trans "Want to sell on Foodplaas?" %}</p>
+                        <a href="{% url 'vendor_register' %}" class="btn btn-success me-2">
+                            <i class="fas fa-store me-1"></i> {% trans "Become a Vendor" %}
+                        </a>
+                        <a href="{% url 'affiliate_register' %}" class="btn btn-warning">
+                            <i class="fas fa-user-friends me-1"></i> {% trans "Join as Affiliate" %}
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

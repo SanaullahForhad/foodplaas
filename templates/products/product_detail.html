@@ -1,0 +1,243 @@
+{% extends 'base.html' %}
+{% load static i18n %}
+
+{% block title %}{{ product.name }} - Foodplaas{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'home' %}">{% trans "Home" %}</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'product_list' %}">{% trans "Products" %}</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'category_products' product.category.slug %}">{{ product.category.name }}</a></li>
+            <li class="breadcrumb-item active">{{ product.name }}</li>
+        </ol>
+    </nav>
+    
+    <div class="row">
+        <!-- Product Images -->
+        <div class="col-lg-6">
+            <div class="card mb-4">
+                <div class="card-body text-center">
+                    {% if product.images.first %}
+                    <img src="{{ product.images.first.image.url }}" class="img-fluid" alt="{{ product.name }}" style="max-height: 400px;">
+                    {% else %}
+                    <img src="https://via.placeholder.com/400x300?text=No+Image" class="img-fluid" alt="No image">
+                    {% endif %}
+                    
+                    {% if product.images.count > 1 %}
+                    <div class="row mt-3">
+                        {% for image in product.images.all %}
+                        <div class="col-3">
+                            <img src="{{ image.image.url }}" class="img-thumbnail" alt="Thumbnail" style="cursor: pointer; height: 80px; object-fit: cover;">
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Product Info -->
+        <div class="col-lg-6">
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h2 class="mb-2">{{ product.name }}</h2>
+                    
+                    <div class="mb-3">
+                        <span class="badge bg-primary">{{ product.category.name }}</span>
+                        <span class="badge {% if product.is_in_stock %}bg-success{% else %}bg-danger{% endif %} ms-2">
+                            {% if product.is_in_stock %}{% trans "In Stock" %}{% else %}{% trans "Out of Stock" %}{% endif %}
+                        </span>
+                        {% if product.is_featured %}
+                        <span class="badge bg-warning text-dark ms-2">{% trans "Featured" %}</span>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="mb-4">
+                        <h3 class="text-primary">
+                            {{ CURRENCY_SYMBOL }} {{ product.price }}
+                            {% if product.compare_price %}
+                            <small class="text-muted text-decoration-line-through ms-2">{{ CURRENCY_SYMBOL }} {{ product.compare_price }}</small>
+                            {% endif %}
+                        </h3>
+                        {% if product.discount_percentage > 0 %}
+                        <span class="badge bg-danger">-{{ product.discount_percentage|floatformat:0 }}% OFF</span>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="mb-4">
+                        <h5>{% trans "Description" %}</h5>
+                        <p>{{ product.description|linebreaks }}</p>
+                    </div>
+                    
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <strong>{% trans "SKU" %}:</strong> {{ product.sku }}
+                            </div>
+                            <div class="mb-3">
+                                <strong>{% trans "Vendor" %}:</strong> {{ product.vendor.company_name|default:product.vendor.get_full_name }}
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <strong>{% trans "Stock" %}:</strong> {{ product.stock_quantity }} {{ product.get_unit_display }}
+                            </div>
+                            <div class="mb-3">
+                                <strong>{% trans "Status" %}:</strong> {{ product.get_status_display }}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    {% if product.is_in_stock %}
+                    <div class="row mb-4">
+                        <div class="col-md-4 mb-2">
+                            <input type="number" class="form-control" id="quantity" value="1" min="1" max="{{ product.stock_quantity }}">
+                        </div>
+                        <div class="col-md-8">
+                            <button class="btn btn-primary w-100" id="add-to-cart-btn" data-product-id="{{ product.id }}">
+                                <i class="fas fa-cart-plus me-2"></i> {% trans "Add to Cart" %}
+                            </button>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle me-2"></i> {% trans "This product is currently out of stock." %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Product Tabs -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <ul class="nav nav-tabs card-header-tabs" id="productTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="details-tab" data-bs-toggle="tab" data-bs-target="#details" type="button">
+                                {% trans "Details" %}
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="reviews-tab" data-bs-toggle="tab" data-bs-target="#reviews" type="button">
+                                {% trans "Reviews" %} ({{ reviews.count }})
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+                <div class="card-body">
+                    <div class="tab-content" id="productTabsContent">
+                        <!-- Details Tab -->
+                        <div class="tab-pane fade show active" id="details" role="tabpanel">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <h5>{% trans "Product Information" %}</h5>
+                                    <table class="table table-sm">
+                                        <tr>
+                                            <th>{% trans "Category" %}</th>
+                                            <td>{{ product.category.name }}</td>
+                                        </tr>
+                                        <tr>
+                                            <th>{% trans "Unit" %}</th>
+                                            <td>{{ product.get_unit_display }}</td>
+                                        </tr>
+                                        <tr>
+                                            <th>{% trans "Minimum Order" %}</th>
+                                            <td>1 {{ product.get_unit_display }}</td>
+                                        </tr>
+                                        <tr>
+                                            <th>{% trans "Delivery Time" %}</th>
+                                            <td>{% trans "1-2 business days" %}</td>
+                                        </tr>
+                                    </table>
+                                </div>
+                                <div class="col-md-6">
+                                    <h5>{% trans "Vendor Information" %}</h5>
+                                    <div class="d-flex align-items-center mb-3">
+                                        <div>
+                                            <h6 class="mb-0">{{ product.vendor.company_name|default:product.vendor.get_full_name }}</h6>
+                                            <p class="text-muted mb-0">{{ product.vendor.email }}</p>
+                                        </div>
+                                    </div>
+                                    <p class="text-muted">{% trans "Verified vendor on Foodplaas" %}</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Reviews Tab -->
+                        <div class="tab-pane fade" id="reviews" role="tabpanel">
+                            {% if reviews %}
+                            <div class="row">
+                                {% for review in reviews %}
+                                <div class="col-md-6 mb-3">
+                                    <div class="card">
+                                        <div class="card-body">
+                                            <div class="d-flex justify-content-between mb-2">
+                                                <strong>{{ review.user.get_full_name }}</strong>
+                                                <div>
+                                                    {% for i in "12345"|make_list %}
+                                                    <i class="fas fa-star {% if forloop.counter <= review.rating %}text-warning{% else %}text-muted{% endif %}"></i>
+                                                    {% endfor %}
+                                                </div>
+                                            </div>
+                                            <h6>{{ review.title }}</h6>
+                                            <p class="mb-0">{{ review.comment }}</p>
+                                            <small class="text-muted">{{ review.created_at|date:"F d, Y" }}</small>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            {% else %}
+                            <div class="text-center py-4">
+                                <i class="fas fa-comment-slash fa-3x text-muted mb-3"></i>
+                                <h5>{% trans "No reviews yet" %}</h5>
+                                <p class="text-muted">{% trans "Be the first to review this product!" %}</p>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // Add to cart functionality
+    $('#add-to-cart-btn').on('click', function() {
+        var productId = $(this).data('product-id');
+        var quantity = $('#quantity').val();
+        
+        $.ajax({
+            url: '{% url "add_to_cart" "00000000-0000-0000-0000-000000000000" %}'.replace('00000000-0000-0000-0000-000000000000', productId),
+            method: 'POST',
+            data: {
+                'csrfmiddlewaretoken': '{{ csrf_token }}',
+                'quantity': quantity
+            },
+            success: function(response) {
+                alert('{% trans "Product added to cart!" %}');
+            },
+            error: function() {
+                alert('{% trans "Failed to add product to cart. Please try again." %}');
+            }
+        });
+    });
+    
+    // Image thumbnail click
+    $('.img-thumbnail').on('click', function() {
+        var mainImage = $('.card-body img.img-fluid').first();
+        var clickedImage = $(this).attr('src');
+        mainImage.attr('src', clickedImage);
+    });
+});
+</script>
+{% endblock %}

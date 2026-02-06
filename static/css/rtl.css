@@ -1,0 +1,166 @@
+/* RTL Styles for Arabic */
+
+body[dir="rtl"] {
+    font-family: 'Cairo', sans-serif;
+    text-align: right;
+}
+
+/* Bootstrap RTL Overrides */
+body[dir="rtl"] .navbar-nav {
+    padding-right: 0;
+}
+
+body[dir="rtl"] .dropdown-menu {
+    text-align: right;
+}
+
+body[dir="rtl"] .me-auto {
+    margin-right: 0 !important;
+    margin-left: auto !important;
+}
+
+body[dir="rtl"] .me-2 {
+    margin-right: 0 !important;
+    margin-left: 0.5rem !important;
+}
+
+body[dir="rtl"] .me-3 {
+    margin-right: 0 !important;
+    margin-left: 1rem !important;
+}
+
+body[dir="rtl"] .ms-auto {
+    margin-left: 0 !important;
+    margin-right: auto !important;
+}
+
+body[dir="rtl"] .text-start {
+    text-align: right !important;
+}
+
+body[dir="rtl"] .text-end {
+    text-align: left !important;
+}
+
+body[dir="rtl"] .text-md-end {
+    text-align: left !important;
+}
+
+@media (min-width: 768px) {
+    body[dir="rtl"] .text-md-end {
+        text-align: left !important;
+    }
+}
+
+/* Product Discount Position */
+body[dir="rtl"] .product-discount {
+    right: auto;
+    left: 10px;
+}
+
+/* Form Controls */
+body[dir="rtl"] .form-check {
+    padding-right: 1.5em;
+    padding-left: 0;
+}
+
+body[dir="rtl"] .form-check-input {
+    float: right;
+    margin-right: -1.5em;
+    margin-left: 0;
+}
+
+/* Dropdown Caret */
+body[dir="rtl"] .dropdown-toggle::after {
+    margin-right: 0.255em;
+    margin-left: 0;
+}
+
+/* Card Header Icons */
+body[dir="rtl"] .card-header i.fa-chevron-down {
+    float: left;
+}
+
+/* Badge Positions */
+body[dir="rtl"] .badge {
+    margin-left: 0;
+    margin-right: 5px;
+}
+
+/* Table Alignment */
+body[dir="rtl"] .table {
+    text-align: right;
+}
+
+body[dir="rtl"] .table th,
+body[dir="rtl"] .table td {
+    text-align: right;
+}
+
+/* Form Labels */
+body[dir="rtl"] .form-label {
+    text-align: right;
+    display: block;
+}
+
+/* Input Groups */
+body[dir="rtl"] .input-group > .form-control,
+body[dir="rtl"] .input-group > .form-select {
+    border-radius: 0 0.375rem 0.375rem 0;
+}
+
+body[dir="rtl"] .input-group .input-group-text:first-child {
+    border-radius: 0.375rem 0 0 0.375rem;
+}
+
+/* Pagination */
+body[dir="rtl"] .pagination .page-item:first-child .page-link {
+    border-radius: 0 0.375rem 0.375rem 0;
+}
+
+body[dir="rtl"] .pagination .page-item:last-child .page-link {
+    border-radius: 0.375rem 0 0 0.375rem;
+}
+
+/* List Groups */
+body[dir="rtl"] .list-group {
+    padding-right: 0;
+}
+
+/* Modal */
+body[dir="rtl"] .modal-header .btn-close {
+    margin: -0.5rem auto -0.5rem -0.5rem;
+}
+
+/* Toast */
+body[dir="rtl"] .toast-header .btn-close {
+    margin-left: -0.375rem;
+    margin-right: 0.75rem;
+}
+
+/* Custom RTL Classes */
+.rtl-text-right {
+    text-align: right;
+}
+
+.rtl-text-left {
+    text-align: left;
+}
+
+.rtl-float-right {
+    float: right !important;
+}
+
+.rtl-float-left {
+    float: left !important;
+}
+
+.rtl-mr-2 {
+    margin-right: 0 !important;
+    margin-left: 0.5rem !important;
+}
+
+.rtl-ml-2 {
+    margin-left: 0 !important;
+    margin-right: 0.5rem !important;
+}

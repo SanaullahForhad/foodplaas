@@ -1,0 +1,212 @@
+{% extends 'base.html' %}
+{% load static i18n %}
+
+{% block title %}{% trans "Foodplaas - B2B Grocery Marketplace" %}{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-section py-5" style="background: linear-gradient(135deg, #1A5D1A 0%, #0F3D0F 100%); color: white;">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-6">
+                <h1 class="display-4 fw-bold mb-4">
+                    {% trans "Your Trusted B2B Grocery Marketplace in Kuwait" %}
+                </h1>
+                <p class="lead mb-4">
+                    {% trans "Connecting businesses with the best grocery suppliers. Quality products, competitive prices, and reliable delivery." %}
+                </p>
+                <div class="d-flex gap-3">
+                    <a href="{% url 'product_list' %}" class="btn btn-accent btn-lg px-4">
+                        <i class="fas fa-shopping-basket me-2"></i> {% trans "Shop Now" %}
+                    </a>
+                    <a href="{% url 'vendor_register' %}" class="btn btn-outline-light btn-lg px-4">
+                        <i class="fas fa-store me-2"></i> {% trans "Become a Vendor" %}
+                    </a>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <img src="https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80" 
+                     class="img-fluid rounded shadow" alt="Grocery Marketplace">
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Categories Section -->
+<section class="py-5">
+    <div class="container">
+        <h2 class="text-center mb-5">{% trans "Browse Categories" %}</h2>
+        <div class="row g-4">
+            <div class="col-md-4 col-lg-2">
+                <a href="{% url 'category_products' 'grocery' %}" class="card category-card text-center border-0 shadow-sm text-decoration-none">
+                    <div class="card-body">
+                        <div class="category-icon mb-3">
+                            <i class="fas fa-shopping-cart fa-3x text-primary"></i>
+                        </div>
+                        <h5 class="card-title">{% trans "Grocery" %}</h5>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-4 col-lg-2">
+                <a href="{% url 'category_products' 'vegetables' %}" class="card category-card text-center border-0 shadow-sm text-decoration-none">
+                    <div class="card-body">
+                        <div class="category-icon mb-3">
+                            <i class="fas fa-carrot fa-3x text-success"></i>
+                        </div>
+                        <h5 class="card-title">{% trans "Vegetables" %}</h5>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-4 col-lg-2">
+                <a href="{% url 'category_products' 'fruits' %}" class="card category-card text-center border-0 shadow-sm text-decoration-none">
+                    <div class="card-body">
+                        <div class="category-icon mb-3">
+                            <i class="fas fa-apple-alt fa-3x text-danger"></i>
+                        </div>
+                        <h5 class="card-title">{% trans "Fruits" %}</h5>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-4 col-lg-2">
+                <a href="{% url 'category_products' 'dry-fruits' %}" class="card category-card text-center border-0 shadow-sm text-decoration-none">
+                    <div class="card-body">
+                        <div class="category-icon mb-3">
+                            <i class="fas fa-seedling fa-3x text-warning"></i>
+                        </div>
+                        <h5 class="card-title">{% trans "Dry Fruits" %}</h5>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-4 col-lg-2">
+                <a href="{% url 'category_products' 'fish-meat' %}" class="card category-card text-center border-0 shadow-sm text-decoration-none">
+                    <div class="card-body">
+                        <div class="category-icon mb-3">
+                            <i class="fas fa-fish fa-3x text-info"></i>
+                        </div>
+                        <h5 class="card-title">{% trans "Fish & Meat" %}</h5>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-4 col-lg-2">
+                <a href="{% url 'category_products' 'bakery' %}" class="card category-card text-center border-0 shadow-sm text-decoration-none">
+                    <div class="card-body">
+                        <div class="category-icon mb-3">
+                            <i class="fas fa-bread-slice fa-3x text-secondary"></i>
+                        </div>
+                        <h5 class="card-title">{% trans "Bakery" %}</h5>
+                    </div>
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Featured Products -->
+<section class="py-5 bg-light">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2>{% trans "Featured Products" %}</h2>
+            <a href="{% url 'product_list' %}" class="btn btn-primary">
+                {% trans "View All" %} <i class="fas fa-arrow-right ms-2"></i>
+            </a>
+        </div>
+        <div class="row g-4">
+            <!-- Sample Product Cards - In production, these would be dynamic -->
+            {% for i in "123456"|make_list %}
+            <div class="col-md-6 col-lg-4 col-xl-3">
+                <div class="card product-card h-100">
+                    <div class="product-image p-3">
+                        <img src="https://images.unsplash.com/photo-1546069901-ba9599a7e63c?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80" 
+                             class="card-img-top" alt="Product">
+                        <span class="product-discount">-15%</span>
+                    </div>
+                    <div class="card-body">
+                        <h5 class="card-title">{% trans "Fresh Organic Vegetables" %}</h5>
+                        <p class="card-text text-muted small">{% trans "Premium quality organic vegetables" %}</p>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <span class="product-price">KD 2.500</span>
+                                <span class="product-old-price ms-2">KD 3.000</span>
+                            </div>
+                            <button class="btn btn-sm btn-accent">
+                                <i class="fas fa-cart-plus"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Stats Section -->
+<section class="py-5" style="background-color: #1A5D1A; color: white;">
+    <div class="container">
+        <div class="row text-center">
+            <div class="col-md-3 col-6 mb-4">
+                <div class="stat-number display-4 fw-bold">100+</div>
+                <div class="stat-label">{% trans "Vendors" %}</div>
+            </div>
+            <div class="col-md-3 col-6 mb-4">
+                <div class="stat-number display-4 fw-bold">5000+</div>
+                <div class="stat-label">{% trans "Products" %}</div>
+            </div>
+            <div class="col-md-3 col-6 mb-4">
+                <div class="stat-number display-4 fw-bold">1000+</div>
+                <div class="stat-label">{% trans "Business Clients" %}</div>
+            </div>
+            <div class="col-md-3 col-6 mb-4">
+                <div class="stat-number display-4 fw-bold">24/7</div>
+                <div class="stat-label">{% trans "Support" %}</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- CTA Section -->
+<section class="py-5">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-8">
+                <h2 class="mb-3">{% trans "Start Selling on Foodplaas Today!" %}</h2>
+                <p class="mb-4">{% trans "Join our network of trusted vendors and grow your business with us." %}</p>
+            </div>
+            <div class="col-lg-4 text-lg-end">
+                <a href="{% url 'vendor_register' %}" class="btn btn-primary btn-lg px-5">
+                    <i class="fas fa-store me-2"></i> {% trans "Become a Vendor" %}
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.category-card {
+    transition: transform 0.3s, box-shadow 0.3s;
+    height: 100%;
+}
+
+.category-card:hover {
+    transform: translateY(-10px);
+    box-shadow: 0 15px 30px rgba(0,0,0,0.15) !important;
+}
+
+.category-icon {
+    height: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.stat-number {
+    color: var(--accent-color);
+}
+
+.hero-section {
+    border-radius: 0 0 50px 50px;
+}
+</style>
+{% endblock %}
