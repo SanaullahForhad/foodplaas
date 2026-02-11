@@ -1,30 +1,36 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 {% load static i18n %}
 <html lang="{{ request.LANGUAGE_CODE|default:'en' }}" dir="{% if request.LANGUAGE_CODE == 'ar' %}rtl{% else %}ltr{% endif %}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Foodplaas - B2B Grocery Marketplace{% endblock %}</title>
-    
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/x-icon" href="{% static 'images/favicon.ico' %}">
+
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Cairo:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    
+
     <!-- Bootstrap 5 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    
+
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    
+
+    <!-- Star Rating CSS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
     <!-- Custom CSS -->
     <link rel="stylesheet" href="{% static 'css/style.css' %}">
-    
+
     <!-- RTL CSS for Arabic -->
     {% if request.LANGUAGE_CODE == 'ar' %}
     <link rel="stylesheet" href="{% static 'css/rtl.css' %}">
     {% endif %}
-    
+
     {% block extra_css %}{% endblock %}
 </head>
 <body>
@@ -35,11 +41,11 @@
                 <i class="fas fa-shopping-basket me-2"></i>
                 Foodplaas
             </a>
-            
+
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
                 <span class="navbar-toggler-icon"></span>
             </button>
-            
+
             <div class="collapse navbar-collapse" id="navbarNav">
                 <ul class="navbar-nav me-auto">
                     <li class="nav-item">
@@ -50,34 +56,47 @@
                             {% trans "Categories" %}
                         </a>
                         <ul class="dropdown-menu">
-                            <li><a class="dropdown-item" href="{% url 'category_products' 'grocery' %}">{% trans "Grocery" %}</a></li>
-                            <li><a class="dropdown-item" href="{% url 'category_products' 'vegetables' %}">{% trans "Vegetables" %}</a></li>
-                            <li><a class="dropdown-item" href="{% url 'category_products' 'fruits' %}">{% trans "Fruits" %}</a></li>
-                            <li><a class="dropdown-item" href="{% url 'category_products' 'dry-fruits' %}">{% trans "Dry Fruits" %}</a></li>
-                            <li><a class="dropdown-item" href="{% url 'category_products' 'fish-meat' %}">{% trans "Fish & Meat" %}</a></li>
-                            <li><a class="dropdown-item" href="{% url 'category_products' 'bakery' %}">{% trans "Bakery" %}</a></li>
+                            <!-- ক্যাটাগরি URL সহজ করুন -->
+                            <li><a class="dropdown-item" href="{% url 'products:category_products' 'grocery' %}">{% trans "Grocery" %}</a></li>
+                            <li><a class="dropdown-item" href="{% url 'products:category_products' 'vegetables' %}">{% trans "Vegetables" %}</a></li>
+                            <li><a class="dropdown-item" href="{% url 'products:category_products' 'fruits' %}">{% trans "Fruits" %}</a></li>
+                            <li><a class="dropdown-item" href="{% url 'products:category_products' 'dry-fruits' %}">{% trans "Dry Fruits" %}</a></li>
+                            <li><a class="dropdown-item" href="{% url 'products:category_products' 'fish-meat' %}">{% trans "Fish & Meat" %}</a></li>
+                            <li><a class="dropdown-item" href="{% url 'products:category_products' 'bakery' %}">{% trans "Bakery" %}</a></li>
                         </ul>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="{% url 'product_list' %}">{% trans "Products" %}</a>
+                        <a class="nav-link" href="{% url 'products:product_list' %}">{% trans "All Products" %}</a>
                     </li>
                     {% if user.is_authenticated %}
                         {% if user.is_vendor %}
                         <li class="nav-item">
-                            <a class="nav-link" href="{% url 'dashboard' %}">{% trans "Vendor Dashboard" %}</a>
+                            <a class="nav-link" href="{% url 'users:dashboard' %}">{% trans "Vendor Dashboard" %}</a>
                         </li>
                         {% elif user.is_affiliate %}
                         <li class="nav-item">
-                            <a class="nav-link" href="{% url 'dashboard' %}">{% trans "Affiliate Dashboard" %}</a>
+                            <a class="nav-link" href="{% url 'users:dashboard' %}">{% trans "Affiliate Dashboard" %}</a>
                         </li>
                         {% elif user.is_customer %}
                         <li class="nav-item">
-                            <a class="nav-link" href="{% url 'dashboard' %}">{% trans "My Account" %}</a>
+                            <a class="nav-link" href="{% url 'users:dashboard' %}">{% trans "My Account" %}</a>
                         </li>
                         {% endif %}
                     {% endif %}
+
+                    <!-- New Features -->
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'products:product_list' %}?featured=true">
+                            <i class="fas fa-star text-warning"></i> {% trans "Featured" %}
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'products:product_list' %}?new=true">
+                            <i class="fas fa-fire text-danger"></i> {% trans "New Arrivals" %}
+                        </a>
+                    </li>
                 </ul>
-                
+
                 <ul class="navbar-nav">
                     <!-- Language Switcher -->
                     <li class="nav-item dropdown">
@@ -90,41 +109,125 @@
                             <li><a class="dropdown-item" href="/ar/">العربية</a></li>
                         </ul>
                     </li>
-                    
-                    <!-- Cart -->
+
+                    <!-- Cart Icon with Badge -->
+                    {% if user.is_authenticated %}
                     <li class="nav-item">
-                        <a class="nav-link" href="#">
-                            <i class="fas fa-shopping-cart"></i>
-                            <span class="badge bg-accent">0</span>
+                        <a class="nav-link position-relative" href="{% url 'orders:view_cart' %}">
+                            <i class="fas fa-shopping-cart fa-lg"></i>
+                            <span id="cart-count" class="badge bg-danger position-absolute top-0 start-100 translate-middle cart-badge"
+                                  style="font-size: 0.6rem; padding: 2px 5px;">0</span>
                         </a>
                     </li>
-                    
+
+                    <!-- Wishlist Icon -->
+                    <li class="nav-item">
+                        <a class="nav-link position-relative" href="#" id="wishlist-toggle">
+                            <i class="fas fa-heart fa-lg"></i>
+                            <span id="wishlist-count" class="badge bg-danger position-absolute top-0 start-100 translate-middle"
+                                  style="font-size: 0.6rem; padding: 2px 5px;">0</span>
+                        </a>
+                    </li>
+                    {% endif %}
+
                     <!-- User Menu -->
                     {% if user.is_authenticated %}
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown">
-                            <i class="fas fa-user"></i>
-                            {{ user.first_name }}
+                            <i class="fas fa-user-circle fa-lg"></i>
+                            <span class="ms-1">{{ user.first_name|default:user.email }}</span>
                         </a>
-                        <ul class="dropdown-menu">
-                            <li><a class="dropdown-item" href="{% url 'profile' %}">{% trans "Profile" %}</a></li>
-                            <li><a class="dropdown-item" href="{% url 'dashboard' %}">{% trans "Dashboard" %}</a></li>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li>
+                                <a class="dropdown-item" href="{% url 'users:profile' %}">
+                                    <i class="fas fa-user me-2"></i> {% trans "Profile" %}
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item" href="{% url 'users:dashboard' %}">
+                                    <i class="fas fa-tachometer-alt me-2"></i> {% trans "Dashboard" %}
+                                </a>
+                            </li>
+
+                            <!-- Order History -->
+                            <li>
+                                <a class="dropdown-item" href="{% url 'orders:order_history' %}">
+                                    <i class="fas fa-history me-2"></i> {% trans "My Orders" %}
+                                </a>
+                            </li>
+
+                            <!-- Reviews -->
+                            <li>
+                                <a class="dropdown-item" href="{% url 'products:my_reviews' %}">
+                                    <i class="fas fa-star me-2"></i> {% trans "My Reviews" %}
+                                </a>
+                            </li>
+
+                            <!-- Wallet -->
                             {% if user.is_vendor or user.is_affiliate %}
-                            <li><a class="dropdown-item" href="{% url 'wallet:wallet' %}">{% trans "Wallet" %}</a></li>
+                            <li>
+                                <a class="dropdown-item" href="{% url 'wallet:wallet_detail' %}">
+                                    <i class="fas fa-wallet me-2"></i> {% trans "Wallet" %}
+                                </a>
+                            </li>
                             {% endif %}
+
+                            <!-- Notifications -->
+                            <li>
+                                <a class="dropdown-item" href="#" id="notifications-toggle">
+                                    <i class="fas fa-bell me-2"></i> {% trans "Notifications" %}
+                                    <span id="notification-count" class="badge bg-danger ms-2">0</span>
+                                </a>
+                            </li>
+
                             <li><hr class="dropdown-divider"></li>
-                            <li><a class="dropdown-item" href="{% url 'logout' %}">{% trans "Logout" %}</a></li>
+
+                            <!-- Admin/Staff Links -->
+                            {% if user.is_staff %}
+                            <li>
+                                <a class="dropdown-item text-warning" href="/admin/">
+                                    <i class="fas fa-cog me-2"></i> {% trans "Admin Panel" %}
+                                </a>
+                            </li>
+                            {% endif %}
+
+                            <!-- Logout -->
+                            <li>
+                                <form method="POST" action="{% url 'users:logout' %}" class="d-inline w-100">
+                                    {% csrf_token %}
+                                    <button type="submit" class="dropdown-item text-danger border-0 bg-transparent w-100 text-start">
+                                        <i class="fas fa-sign-out-alt me-2"></i> {% trans "Logout" %}
+                                    </button>
+                                </form>
+                            </li>
                         </ul>
                     </li>
                     {% else %}
+                    <!-- Guest User Links -->
                     <li class="nav-item">
-                        <a class="nav-link" href="{% url 'login' %}">{% trans "Login" %}</a>
+                        <a class="nav-link btn btn-outline-light btn-sm ms-2" href="{% url 'users:login' %}">
+                            <i class="fas fa-sign-in-alt me-1"></i> {% trans "Login" %}
+                        </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="{% url 'register' %}">{% trans "Register" %}</a>
+                        <a class="nav-link btn btn-success btn-sm ms-2" href="{% url 'users:register' %}">
+                            <i class="fas fa-user-plus me-1"></i> {% trans "Register" %}
+                        </a>
                     </li>
                     {% endif %}
                 </ul>
+
+                <!-- Search Bar -->
+                <form class="d-flex ms-3" action="{% url 'products:product_search' %}" method="GET">
+                    <div class="input-group" style="min-width: 250px;">
+                        <input type="text" class="form-control form-control-sm"
+                               name="q" placeholder="{% trans 'Search products...' %}"
+                               aria-label="Search" aria-describedby="search-button">
+                        <button class="btn btn-outline-light btn-sm" type="submit" id="search-button">
+                            <i class="fas fa-search"></i>
+                        </button>
+                    </div>
+                </form>
             </div>
         </div>
     </nav>
@@ -133,68 +236,190 @@
     {% if messages %}
     <div class="container mt-3">
         {% for message in messages %}
-        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
-            {{ message }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show shadow-sm" role="alert">
+            <div class="d-flex align-items-center">
+                {% if message.tags == 'success' %}
+                <i class="fas fa-check-circle me-2 fa-lg"></i>
+                {% elif message.tags == 'error' or message.tags == 'danger' %}
+                <i class="fas fa-exclamation-circle me-2 fa-lg"></i>
+                {% elif message.tags == 'warning' %}
+                <i class="fas fa-exclamation-triangle me-2 fa-lg"></i>
+                {% elif message.tags == 'info' %}
+                <i class="fas fa-info-circle me-2 fa-lg"></i>
+                {% endif %}
+                <div class="flex-grow-1">
+                    {{ message }}
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
         </div>
         {% endfor %}
     </div>
     {% endif %}
+
+    <!-- Quick Cart Sidebar -->
+    <div class="offcanvas offcanvas-end" tabindex="-1" id="cartOffcanvas" aria-labelledby="cartOffcanvasLabel">
+        <div class="offcanvas-header bg-success text-white">
+            <h5 class="offcanvas-title" id="cartOffcanvasLabel">
+                <i class="fas fa-shopping-cart me-2"></i> {% trans "Your Cart" %}
+            </h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas"></button>
+        </div>
+        <div class="offcanvas-body">
+            <!-- Cart sidebar content will be loaded via AJAX -->
+            <div id="cart-sidebar-content">
+                <div class="text-center py-5">
+                    <div class="spinner-border text-success" role="status">
+                        <span class="visually-hidden">{% trans "Loading..." %}</span>
+                    </div>
+                    <p class="mt-3 text-muted">{% trans "Loading cart..." %}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Wishlist Sidebar -->
+    <div class="offcanvas offcanvas-end" tabindex="-1" id="wishlistOffcanvas" aria-labelledby="wishlistOffcanvasLabel">
+        <div class="offcanvas-header bg-danger text-white">
+            <h5 class="offcanvas-title" id="wishlistOffcanvasLabel">
+                <i class="fas fa-heart me-2"></i> {% trans "Your Wishlist" %}
+            </h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas"></button>
+        </div>
+        <div class="offcanvas-body">
+            <div id="wishlist-content">
+                <!-- Wishlist items will be loaded here -->
+                <p class="text-muted text-center">{% trans "Your wishlist is empty" %}</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notifications Dropdown -->
+    <div class="position-fixed top-0 end-0 p-3" style="z-index: 9999; margin-top: 70px; display: none;" id="notifications-dropdown">
+        <div class="card shadow-lg" style="width: 350px; max-height: 500px; overflow-y: auto;">
+            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                <h6 class="mb-0"><i class="fas fa-bell me-2"></i> {% trans "Notifications" %}</h6>
+                <button type="button" class="btn-close btn-close-white" onclick="toggleNotifications()"></button>
+            </div>
+            <div class="card-body p-0">
+                <div id="notifications-list">
+                    <!-- Notifications will be loaded here -->
+                </div>
+            </div>
+            <div class="card-footer text-center">
+                <a href="#" class="btn btn-sm btn-outline-primary">{% trans "View All" %}</a>
+            </div>
+        </div>
+    </div>
 
     <!-- Main Content -->
     <main class="py-4">
         {% block content %}{% endblock %}
     </main>
 
+    <!-- Toast Container -->
+    <div id="toast-container" class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1050;"></div>
+
+    <!-- Quick View Modal -->
+<div class="modal fade" id="quickViewModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">{% trans "Quick View" %}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="quick-view-content">
+                    <!-- Quick view content will be loaded here via AJAX -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
     <!-- Footer -->
-    <footer class="bg-dark text-white py-5">
+    <footer class="bg-dark text-white py-5 mt-5">
         <div class="container">
             <div class="row">
-                <div class="col-md-4">
-                    <h5>Foodplaas</h5>
-                    <p>{% trans "Your trusted B2B grocery marketplace in Kuwait. Connecting vendors with businesses." %}</p>
-                    <div class="social-links">
-                        <a href="#" class="text-white me-3"><i class="fab fa-facebook"></i></a>
-                        <a href="#" class="text-white me-3"><i class="fab fa-twitter"></i></a>
-                        <a href="#" class="text-white me-3"><i class="fab fa-instagram"></i></a>
-                        <a href="#" class="text-white"><i class="fab fa-linkedin"></i></a>
+                <div class="col-lg-4 mb-4">
+                    <h5 class="mb-3">
+                        <i class="fas fa-shopping-basket me-2"></i> Foodplaas
+                    </h5>
+                    <p class="text-white-50">{% trans "Your trusted B2B grocery marketplace in Kuwait. Connecting vendors with businesses since 2024." %}</p>
+                    <div class="social-links mt-3">
+                        <a href="#" class="btn btn-outline-light btn-sm rounded-circle me-2" title="Facebook">
+                            <i class="fab fa-facebook-f"></i>
+                        </a>
+                        <a href="#" class="btn btn-outline-light btn-sm rounded-circle me-2" title="Twitter">
+                            <i class="fab fa-twitter"></i>
+                        </a>
+                        <a href="#" class="btn btn-outline-light btn-sm rounded-circle me-2" title="Instagram">
+                            <i class="fab fa-instagram"></i>
+                        </a>
+                        <a href="#" class="btn btn-outline-light btn-sm rounded-circle" title="LinkedIn">
+                            <i class="fab fa-linkedin-in"></i>
+                        </a>
                     </div>
                 </div>
-                <div class="col-md-2">
-                    <h6>{% trans "Quick Links" %}</h6>
+
+                <div class="col-lg-2 col-md-4 mb-4">
+                    <h6 class="mb-3">{% trans "Quick Links" %}</h6>
                     <ul class="list-unstyled">
-                        <li><a href="{% url 'home' %}" class="text-white-50">{% trans "Home" %}</a></li>
-                        <li><a href="{% url 'product_list' %}" class="text-white-50">{% trans "Products" %}</a></li>
-                        <li><a href="#" class="text-white-50">{% trans "About Us" %}</a></li>
-                        <li><a href="#" class="text-white-50">{% trans "Contact" %}</a></li>
+                        <li class="mb-2"><a href="{% url 'home' %}" class="text-white-50 hover-white">{% trans "Home" %}</a></li>
+                        <li class="mb-2"><a href="{% url 'products:product_list' %}" class="text-white-50 hover-white">{% trans "Products" %}</a></li>
+                        <li class="mb-2"><a href="#" class="text-white-50 hover-white">{% trans "About Us" %}</a></li>
+                        <li class="mb-2"><a href="#" class="text-white-50 hover-white">{% trans "Contact" %}</a></li>
+                        <li class="mb-2"><a href="#" class="text-white-50 hover-white">{% trans "FAQs" %}</a></li>
                     </ul>
                 </div>
-                <div class="col-md-3">
-                    <h6>{% trans "Categories" %}</h6>
+
+                <div class="col-lg-3 col-md-4 mb-4">
+                    <h6 class="mb-3">{% trans "Categories" %}</h6>
                     <ul class="list-unstyled">
-                        <li><a href="{% url 'category_products' 'grocery' %}" class="text-white-50">{% trans "Grocery" %}</a></li>
-                        <li><a href="{% url 'category_products' 'vegetables' %}" class="text-white-50">{% trans "Vegetables" %}</a></li>
-                        <li><a href="{% url 'category_products' 'fruits' %}" class="text-white-50">{% trans "Fruits" %}</a></li>
-                        <li><a href="{% url 'category_products' 'dry-fruits' %}" class="text-white-50">{% trans "Dry Fruits" %}</a></li>
+                        <!-- ফুটারেও ক্যাটাগরি URL সহজ করুন -->
+                        <li class="mb-2"><a href="{% url 'products:category_products' 'grocery' %}" class="text-white-50 hover-white">{% trans "Grocery" %}</a></li>
+                        <li class="mb-2"><a href="{% url 'products:category_products' 'vegetables' %}" class="text-white-50 hover-white">{% trans "Vegetables" %}</a></li>
+                        <li class="mb-2"><a href="{% url 'products:category_products' 'fruits' %}" class="text-white-50 hover-white">{% trans "Fruits" %}</a></li>
+                        <li class="mb-2"><a href="{% url 'products:category_products' 'dry-fruits' %}" class="text-white-50 hover-white">{% trans "Dry Fruits" %}</a></li>
+                        <li class="mb-2"><a href="{% url 'products:category_products' 'fish-meat' %}" class="text-white-50 hover-white">{% trans "Fish & Meat" %}</a></li>
                     </ul>
                 </div>
-                <div class="col-md-3">
-                    <h6>{% trans "Contact Info" %}</h6>
-                    <ul class="list-unstyled">
-                        <li><i class="fas fa-map-marker-alt me-2"></i> {% trans "Kuwait City, Kuwait" %}</li>
-                        <li><i class="fas fa-phone me-2"></i> +965 0000 0000</li>
-                        <li><i class="fas fa-envelope me-2"></i> info@foodplaas.com</li>
+
+                <div class="col-lg-3 col-md-4 mb-4">
+                    <h6 class="mb-3">{% trans "Contact Info" %}</h6>
+                    <ul class="list-unstyled text-white-50">
+                        <li class="mb-3">
+                            <i class="fas fa-map-marker-alt me-2"></i>
+                            <span>{% trans "Kuwait City, Kuwait" %}</span>
+                        </li>
+                        <li class="mb-3">
+                            <i class="fas fa-phone me-2"></i>
+                            <span>+965 0000 0000</span>
+                        </li>
+                        <li class="mb-3">
+                            <i class="fas fa-envelope me-2"></i>
+                            <span>info@foodplaas.com</span>
+                        </li>
+                        <li class="mb-3">
+                            <i class="fas fa-clock me-2"></i>
+                            <span>{% trans "Sun-Thu: 8:00 AM - 6:00 PM" %}</span>
+                        </li>
                     </ul>
                 </div>
             </div>
-            <hr class="bg-white">
-            <div class="row">
+
+            <hr class="bg-white-50">
+
+            <div class="row pt-3">
                 <div class="col-md-6">
-                    <p class="mb-0">&copy; {% now "Y" %} Foodplaas. {% trans "All rights reserved." %}</p>
+                    <p class="mb-0 text-white-50">
+                        &copy; {% now "Y" %} Foodplaas. {% trans "All rights reserved." %}
+                    </p>
                 </div>
                 <div class="col-md-6 text-md-end">
-                    <a href="#" class="text-white-50 me-3">{% trans "Privacy Policy" %}</a>
-                    <a href="#" class="text-white-50">{% trans "Terms of Service" %}</a>
+                    <a href="#" class="text-white-50 hover-white me-3">{% trans "Privacy Policy" %}</a>
+                    <a href="#" class="text-white-50 hover-white me-3">{% trans "Terms of Service" %}</a>
+                    <a href="#" class="text-white-50 hover-white">{% trans "Cookie Policy" %}</a>
                 </div>
             </div>
         </div>
@@ -203,8 +428,224 @@
     <!-- Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="{% static 'js/main.js' %}"></script>
+
+    <script>
+    // Notification Toggle
+    function toggleNotifications() {
+        const dropdown = document.getElementById('notifications-dropdown');
+        dropdown.style.display = dropdown.style.display === 'block' ? 'none' : 'block';
+    }
+
+    // Close notifications when clicking outside
+    document.addEventListener('click', function(event) {
+        const dropdown = document.getElementById('notifications-dropdown');
+        const toggleBtn = document.getElementById('notifications-toggle');
+
+        if (dropdown.style.display === 'block' &&
+            !dropdown.contains(event.target) &&
+            !toggleBtn.contains(event.target)) {
+            dropdown.style.display = 'none';
+        }
+    });
+
+    // Initialize cart sidebar
+    document.addEventListener('DOMContentLoaded', function() {
+        // Cart sidebar
+        const cartIcon = document.querySelector('a[href*="cart"]');
+        if (cartIcon) {
+            cartIcon.addEventListener('click', function(e) {
+                if (window.innerWidth >= 992) {
+                    e.preventDefault();
+                    const cartOffcanvas = new bootstrap.Offcanvas(document.getElementById('cartOffcanvas'));
+                    cartOffcanvas.show();
+                    loadCartSidebar();
+                }
+            });
+        }
+
+        // Wishlist toggle
+        const wishlistToggle = document.getElementById('wishlist-toggle');
+        if (wishlistToggle) {
+            wishlistToggle.addEventListener('click', function(e) {
+                e.preventDefault();
+                const wishlistOffcanvas = new bootstrap.Offcanvas(document.getElementById('wishlistOffcanvas'));
+                wishlistOffcanvas.show();
+                loadWishlist();
+            });
+        }
+
+        // Notifications toggle
+        const notificationsToggle = document.getElementById('notifications-toggle');
+        if (notificationsToggle) {
+            notificationsToggle.addEventListener('click', function(e) {
+                e.preventDefault();
+                toggleNotifications();
+                loadNotifications();
+            });
+        }
+
+        // Update counts on page load
+        updateCartCount();
+        updateWishlistCount();
+        updateNotificationCount();
+    });
+
+    function loadCartSidebar() {
+        $.ajax({
+            url: '{% url "orders:cart_sidebar" %}',
+            method: 'GET',
+            success: function(response) {
+                $('#cart-sidebar-content').html(response);
+            },
+            error: function() {
+                $('#cart-sidebar-content').html(`
+                    <div class="alert alert-danger">
+                        {% trans "Failed to load cart. Please try again." %}
+                    </div>
+                `);
+            }
+        });
+    }
+
+    function loadWishlist() {
+    $.ajax({
+        url: '{% url "users:wishlist" %}',
+        method: 'GET',
+        success: function(response) {
+            $('#wishlist-content').html(response);
+        },
+        error: function() {
+            $('#wishlist-content').html(`
+                <div class="alert alert-warning">
+                    {% trans "Wishlist feature coming soon!" %}
+                </div>
+            `);
+        }
+    });
+}
+    function loadNotifications() {
+        $.ajax({
+            url: '{% url "users:notifications" %}',
+            method: 'GET',
+            success: function(response) {
+                $('#notifications-list').html(response);
+            },
+            error: function() {
+                $('#notifications-list').html(`
+                    <div class="alert alert-danger">
+                        {% trans "Failed to load notifications." %}
+                    </div>
+                `);
+            }
+        });
+    }
+
+    function updateCartCount() {
+        $.ajax({
+            url: '{% url "orders:cart_count" %}',
+            method: 'GET',
+            success: function(response) {
+                $('.cart-badge').text(response.count || 0);
+            },
+            error: function() {
+                $('.cart-badge').text('0');
+            }
+        });
+    }
+
+    function updateWishlistCount() {
+    $.ajax({
+        url: '{% url "users:wishlist_count" %}',
+        method: 'GET',
+        success: function(response) {
+            $('#wishlist-count').text(response.count || 0);
+        },
+        error: function() {
+            $('#wishlist-count').text('0');
+        }
+    });
+}
+
+    function updateNotificationCount() {
+    $.ajax({
+        url: '{% url "users:notification_count" %}',  # এখানে পরিবর্তন
+        method: 'GET',
+        success: function(response) {
+            $('#notification-count').text(response.count || 0);
+        }
+    });
+ }
+ 
+   // Global functions
+    window.showToast = function(type, message) {
+        const lang = document.documentElement.lang || 'en';
+        const isRTL = lang === 'ar';
+        
+        const toastHtml = `
+            <div class="toast align-items-center text-bg-${type} border-0" role="alert">
+                <div class="d-flex">
+                    <div class="toast-body">
+                        ${message}
+                    </div>
+                    <button type="button" class="btn-close btn-close-white mx-2 m-auto" data-bs-dismiss="toast"></button>
+                </div>
+            </div>
+        `;
+        
+        const $toast = $(toastHtml);
+        $('#toast-container').append($toast);
+        
+        // Position toast based on RTL
+        if (isRTL) {
+            $toast.addClass('start-0');
+            $toast.removeClass('end-0');
+        }
+        
+        const toast = new bootstrap.Toast($toast[0]);
+        toast.show();
+        
+        $toast.on('hidden.bs.toast', function() {
+            $(this).remove();
+        });
+    };
+
+    window.getCSRFToken = function() {
+        let csrfToken = null;
+        
+        // Method 1: From hidden input field
+        csrfToken = $('input[name="csrfmiddlewaretoken"]').val();
+        
+        // Method 2: From meta tag
+        if (!csrfToken) {
+            csrfToken = $('meta[name="csrf-token"]').attr('content');
+        }
+        
+        // Method 3: From cookies
+        if (!csrfToken) {
+            csrfToken = getCookie('csrftoken');
+        }
+        
+        return csrfToken;
+    };
     
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+    </script>          
+
     {% block extra_js %}{% endblock %}
 </body>
 </html>

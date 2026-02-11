@@ -1,0 +1,140 @@
+<!-- templates/users/profile.html -->
+{% extends 'base.html' %}
+{% load static i18n %}
+
+{% block title %}{% trans "My Profile" %} | Foodplaas{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row">
+        <div class="col-lg-3 mb-4">
+            <!-- User Profile Sidebar -->
+            <div class="card">
+                <div class="card-body text-center">
+                    <div class="mb-3">
+                        {% if user.profile_picture %}
+                        <img src="{{ user.profile_picture.url }}" alt="{{ user.get_full_name }}" 
+                             class="rounded-circle img-fluid" style="width: 150px; height: 150px; object-fit: cover;">
+                        {% else %}
+                        <div class="rounded-circle bg-secondary d-flex align-items-center justify-content-center mx-auto" 
+                             style="width: 150px; height: 150px;">
+                            <i class="fas fa-user fa-4x text-white"></i>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <h5 class="card-title">{{ user.get_full_name|default:user.email }}</h5>
+                    <p class="text-muted">
+                        {% if user.is_vendor %}
+                        <span class="badge bg-success">{% trans "Vendor" %}</span>
+                        {% elif user.is_affiliate %}
+                        <span class="badge bg-info">{% trans "Affiliate" %}</span>
+                        {% else %}
+                        <span class="badge bg-primary">{% trans "Customer" %}</span>
+                        {% endif %}
+                    </p>
+                </div>
+                <div class="list-group list-group-flush">
+                    <a href="{% url 'users:profile' %}" class="list-group-item list-group-item-action active">
+                        <i class="fas fa-user me-2"></i> {% trans "Profile" %}
+                    </a>
+                    <a href="{% url 'users:edit_profile' %}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-edit me-2"></i> {% trans "Edit Profile" %}
+                    </a>
+                    <a href="{% url 'orders:order_history' %}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-history me-2"></i> {% trans "My Orders" %}
+                        <span class="badge bg-primary float-end">{{ orders_count }}</span>
+                    </a>
+                    <a href="{% url 'products:my_reviews' %}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-star me-2"></i> {% trans "My Reviews" %}
+                    </a>
+                    <a href="{% url 'users:address_book' %}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-map-marker-alt me-2"></i> {% trans "Address Book" %}
+                    </a>
+                    <a href="{% url 'users:change_password' %}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-key me-2"></i> {% trans "Change Password" %}
+                    </a>
+                    {% if user.is_vendor or user.is_affiliate %}
+                    <a href="{% url 'wallet:wallet_detail' %}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-wallet me-2"></i> {% trans "My Wallet" %}
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-9">
+            <!-- Profile Content -->
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0"><i class="fas fa-user-circle me-2"></i> {% trans "Profile Information" %}</h4>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">{% trans "First Name" %}</label>
+                            <input type="text" class="form-control" value="{{ user.first_name }}" readonly>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">{% trans "Last Name" %}</label>
+                            <input type="text" class="form-control" value="{{ user.last_name }}" readonly>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">{% trans "Email Address" %}</label>
+                            <input type="email" class="form-control" value="{{ user.email }}" readonly>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">{% trans "Phone Number" %}</label>
+                            <input type="text" class="form-control" value="{{ user.phone|default:'Not set' }}" readonly>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">{% trans "Account Type" %}</label>
+                            <input type="text" class="form-control" 
+                                   value="{% if user.is_vendor %}{% trans 'Vendor' %}{% elif user.is_affiliate %}{% trans 'Affiliate' %}{% else %}{% trans 'Customer' %}{% endif %}" 
+                                   readonly>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">{% trans "Member Since" %}</label>
+                            <input type="text" class="form-control" value="{{ user.date_joined|date:'F d, Y' }}" readonly>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4">
+                        <a href="{% url 'users:edit_profile' %}" class="btn btn-success">
+                            <i class="fas fa-edit me-2"></i> {% trans "Edit Profile" %}
+                        </a>
+                        <a href="{% url 'users:dashboard' %}" class="btn btn-outline-success ms-2">
+                            <i class="fas fa-tachometer-alt me-2"></i> {% trans "Go to Dashboard" %}
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Recent Activity -->
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h4 class="mb-0"><i class="fas fa-history me-2"></i> {% trans "Recent Activity" %}</h4>
+                </div>
+                <div class="card-body">
+                    {% if orders_count > 0 %}
+                    <p>{% trans "You have placed" %} {{ orders_count }} {% trans "orders" %}.</p>
+                    <a href="{% url 'orders:order_history' %}" class="btn btn-sm btn-outline-success">
+                        <i class="fas fa-eye me-1"></i> {% trans "View All Orders" %}
+                    </a>
+                    {% else %}
+                    <p class="text-muted">{% trans "You haven't placed any orders yet." %}</p>
+                    <a href="{% url 'products:product_list' %}" class="btn btn-sm btn-success">
+                        <i class="fas fa-store me-1"></i> {% trans "Start Shopping" %}
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

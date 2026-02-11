@@ -1,0 +1,416 @@
+<!-- templates/affiliates/dashboard.html -->
+{% extends 'base.html' %}
+{% load static i18n %}
+
+{% block title %}{% trans "Affiliate Dashboard" %} | Foodplaas{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0">
+            <i class="fas fa-chart-line text-primary me-2"></i>
+            {% trans "Affiliate Dashboard" %}
+        </h1>
+        <div>
+            <a href="{% url 'affiliates:generate_referral_link' %}" class="btn btn-success btn-sm">
+                <i class="fas fa-link me-1"></i> {% trans "Generate Referral Link" %}
+            </a>
+            {% if total_commission >= 10 %}
+            <a href="{% url 'affiliates:withdraw_funds' %}" class="btn btn-warning btn-sm ms-2">
+                <i class="fas fa-money-bill-wave me-1"></i> {% trans "Withdraw Funds" %}
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-primary shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                                {% trans "Total Referrals" %}
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ total_referrals }}</div>
+                            <div class="mt-2">
+                                <span class="text-success small">
+                                    <i class="fas fa-user-check me-1"></i>
+                                    {{ active_referrals }} {% trans "Active" %}
+                                </span>
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-user-friends fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-success shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                                {% trans "Total Commission" %}
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                {{ total_commission|floatformat:3 }} {% trans "KD" %}
+                            </div>
+                            <div class="mt-2">
+                                <span class="text-warning small">
+                                    <i class="fas fa-clock me-1"></i>
+                                    {{ pending_commission|floatformat:3 }} {% trans "KD Pending" %}
+                                </span>
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-money-bill-wave fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-info shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                                {% trans "Paid Commission" %}
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                {{ paid_commission|floatformat:3 }} {% trans "KD" %}
+                            </div>
+                            <div class="mt-2">
+                                <span class="text-success small">
+                                    <i class="fas fa-check-circle me-1"></i>
+                                    {% trans "Available for withdrawal" %}
+                                </span>
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-wallet fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-warning shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                                {% trans "Your Affiliate Code" %}
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                <code>{{ user.affiliate_code }}</code>
+                            </div>
+                            <div class="mt-2">
+                                <button class="btn btn-sm btn-outline-primary copy-code-btn" 
+                                        data-code="{{ user.affiliate_code }}">
+                                    <i class="fas fa-copy me-1"></i> {% trans "Copy Code" %}
+                                </button>
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-barcode fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Two Columns Layout -->
+    <div class="row">
+        <!-- Left Column: Recent Referrals & Commissions -->
+        <div class="col-lg-8">
+            <!-- Recent Referrals -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        <i class="fas fa-users me-2"></i> {% trans "Recent Referrals" %}
+                    </h6>
+                    <a href="{% url 'affiliates:referral_list' %}" class="btn btn-sm btn-primary">
+                        {% trans "View All" %} <i class="fas fa-arrow-right ms-1"></i>
+                    </a>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>{% trans "User" %}</th>
+                                    <th>{% trans "Email" %}</th>
+                                    <th>{% trans "Date" %}</th>
+                                    <th>{% trans "Status" %}</th>
+                                    <th>{% trans "Action" %}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for referral in recent_referrals %}
+                                <tr>
+                                    <td>
+                                        {{ referral.referred_user.get_full_name|default:referral.referred_user.email }}
+                                    </td>
+                                    <td>{{ referral.referred_user.email }}</td>
+                                    <td>{{ referral.created_at|date:"M d, Y" }}</td>
+                                    <td>
+                                        {% if referral.has_made_purchase %}
+                                        <span class="badge bg-success">{% trans "Converted" %}</span>
+                                        {% else %}
+                                        <span class="badge bg-warning">{% trans "Pending" %}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <a href="#" class="btn btn-sm btn-outline-info">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="5" class="text-center py-4">
+                                        <i class="fas fa-users fa-2x text-muted mb-3"></i>
+                                        <p class="text-muted mb-0">{% trans "No referrals yet" %}</p>
+                                        <p class="text-muted small">{% trans "Start sharing your referral link!" %}</p>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Commissions -->
+            <div class="card shadow">
+                <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="m-0 font-weight-bold text-success">
+                        <i class="fas fa-money-bill-wave me-2"></i> {% trans "Recent Commissions" %}
+                    </h6>
+                    <a href="{% url 'affiliates:commission_list' %}" class="btn btn-sm btn-success">
+                        {% trans "View All" %} <i class="fas fa-arrow-right ms-1"></i>
+                    </a>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>{% trans "Description" %}</th>
+                                    <th>{% trans "Amount" %}</th>
+                                    <th>{% trans "Date" %}</th>
+                                    <th>{% trans "Status" %}</th>
+                                    <th>{% trans "Reference" %}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for commission in recent_commissions %}
+                                <tr>
+                                    <td>{{ commission.description|truncatechars:30 }}</td>
+                                    <td>
+                                        <span class="fw-bold text-success">
+                                            {{ commission.commission_amount|floatformat:3 }} {% trans "KD" %}
+                                        </span>
+                                    </td>
+                                    <td>{{ commission.created_at|date:"M d, Y" }}</td>
+                                    <td>
+                                        {% if commission.status == 'paid' %}
+                                        <span class="badge bg-success">{% trans "Paid" %}</span>
+                                        {% elif commission.status == 'pending' %}
+                                        <span class="badge bg-warning">{% trans "Pending" %}</span>
+                                        {% else %}
+                                        <span class="badge bg-danger">{% trans commission.status|title %}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if commission.order %}
+                                        <a href="#" class="btn btn-sm btn-outline-info">
+                                            #{{ commission.order.id }}
+                                        </a>
+                                        {% else %}
+                                        <span class="text-muted">-</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="5" class="text-center py-4">
+                                        <i class="fas fa-money-bill-wave fa-2x text-muted mb-3"></i>
+                                        <p class="text-muted mb-0">{% trans "No commissions yet" %}</p>
+                                        <p class="text-muted small">{% trans "Earn commissions when your referrals make purchases" %}</p>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column: Quick Stats & Actions -->
+        <div class="col-lg-4">
+            <!-- Quick Stats -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-info">
+                        <i class="fas fa-chart-pie me-2"></i> {% trans "Quick Stats" %}
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <small class="text-muted">{% trans "Conversion Rate" %}</small>
+                        <div class="d-flex align-items-center">
+                            <div class="progress flex-grow-1 me-2" style="height: 10px;">
+                                {% with rate=active_referrals|default:0 %}
+                                {% widthratio rate total_referrals 100 as conv_rate %}
+                                <div class="progress-bar bg-success" style="width: {{ conv_rate|default:0 }}%"></div>
+                                {% endwith %}
+                            </div>
+                            <small>
+                                {% with rate=active_referrals|default:0 %}
+                                {% widthratio rate total_referrals 100 as conv_rate %}
+                                {{ conv_rate|default:0 }}%
+                                {% endwith %}
+                            </small>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <small class="text-muted">{% trans "Average Commission" %}</small>
+                        <h5 class="mt-1">
+                            {% with avg=total_commission|default:0 %}
+                            {{ avg|floatformat:3 }} {% trans "KD" %}
+                            {% endwith %}
+                        </h5>
+                    </div>
+
+                    <div class="mb-3">
+                        <small class="text-muted">{% trans "Next Payout Date" %}</small>
+                        <h5 class="mt-1 text-success">
+                            {% now "15th M" %} {% trans "of every month" %}
+                        </h5>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        <i class="fas fa-bolt me-2"></i> {% trans "Quick Actions" %}
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="{% url 'affiliates:generate_referral_link' %}" 
+                           class="btn btn-outline-primary btn-block text-start">
+                            <i class="fas fa-link me-2"></i> {% trans "Get Referral Link" %}
+                        </a>
+                        
+                        <a href="{% url 'affiliates:referral_stats' %}" 
+                           class="btn btn-outline-info btn-block text-start">
+                            <i class="fas fa-chart-bar me-2"></i> {% trans "View Statistics" %}
+                        </a>
+                        
+                        <a href="{% url 'affiliates:referral_list' %}" 
+                           class="btn btn-outline-success btn-block text-start">
+                            <i class="fas fa-list me-2"></i> {% trans "Manage Referrals" %}
+                        </a>
+                        
+                        <a href="{% url 'affiliates:commission_list' %}" 
+                           class="btn btn-outline-warning btn-block text-start">
+                            <i class="fas fa-money-check me-2"></i> {% trans "View Commissions" %}
+                        </a>
+                        
+                        {% if total_commission >= 10 %}
+                        <a href="{% url 'affiliates:withdraw_funds' %}" 
+                           class="btn btn-success btn-block text-start">
+                            <i class="fas fa-download me-2"></i> {% trans "Withdraw Funds" %}
+                        </a>
+                        {% else %}
+                        <button class="btn btn-secondary btn-block text-start" disabled>
+                            <i class="fas fa-download me-2"></i> 
+                            {% trans "Min. 10 KD required for withdrawal" %}
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Commission History (Last 6 Months) -->
+            <div class="card shadow">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-success">
+                        <i class="fas fa-history me-2"></i> {% trans "Commission History" %}
+                    </h6>
+                </div>
+                <div class="card-body">
+                    {% for month_data in monthly_commissions %}
+                    <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom">
+                        <div>
+                            <small class="text-muted">
+                                {{ month_data.year }}-{{ month_data.month|stringformat:"02d" }}
+                            </small>
+                        </div>
+                        <div>
+                            <strong class="text-success">
+                                {{ month_data.total|floatformat:3 }} {% trans "KD" %}
+                            </strong>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <p class="text-muted text-center mb-0">
+                        <i class="fas fa-chart-line fa-lg mb-2"></i><br>
+                        {% trans "No commission history available" %}
+                    </p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // Copy affiliate code to clipboard
+    $('.copy-code-btn').on('click', function() {
+        const code = $(this).data('code');
+        navigator.clipboard.writeText(code).then(() => {
+            // Show success message
+            showToast('success', '{% trans "Affiliate code copied to clipboard!" %}');
+            
+            // Change button text temporarily
+            const originalText = $(this).html();
+            $(this).html('<i class="fas fa-check me-1"></i> {% trans "Copied!" %}');
+            $(this).removeClass('btn-outline-primary').addClass('btn-success');
+            
+            setTimeout(() => {
+                $(this).html(originalText);
+                $(this).removeClass('btn-success').addClass('btn-outline-primary');
+            }, 2000);
+        }).catch(err => {
+            console.error('Failed to copy: ', err);
+            showToast('error', '{% trans "Failed to copy code" %}');
+        });
+    });
+    
+    // Auto-refresh dashboard every 60 seconds
+    setTimeout(() => {
+        window.location.reload();
+    }, 60000);
+});
+</script>
+{% endblock %}

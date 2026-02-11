@@ -1,6 +1,7 @@
 from django.db import models
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
 from django.utils.translation import gettext_lazy as _
+from django.conf import settings
 from django.utils import timezone
 import uuid
 
@@ -129,3 +130,63 @@ class UserProfile(models.Model):
     
     def __str__(self):
         return f"Profile of {self.user.email}"
+
+class Address(models.Model):
+    """User address model for Kuwait"""
+    GOVERNORATE_CHOICES = [
+        ('Al Asimah', 'Al Asimah (Capital)'),
+        ('Hawalli', 'Hawalli'),
+        ('Mubarak Al-Kabeer', 'Mubarak Al-Kabeer'),
+        ('Al Ahmadi', 'Al Ahmadi'),
+        ('Al Farwaniya', 'Al Farwaniya'),
+        ('Al Jahra', 'Al Jahra'),
+    ]
+    
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='addresses')
+    full_name = models.CharField(max_length=200)
+    phone = models.CharField(max_length=20)
+    email = models.EmailField(blank=True)
+    
+    # Kuwait specific address fields
+    governorate = models.CharField(max_length=50, choices=GOVERNORATE_CHOICES)
+    area = models.CharField(max_length=100)  # Area name (Salmiya, Hawalli, etc.)
+    block = models.CharField(max_length=10)  # Block number
+    street = models.CharField(max_length=100)
+    house = models.CharField(max_length=50)  # House/Villa number
+    building = models.CharField(max_length=100, blank=True)  # Building name
+    floor = models.CharField(max_length=10, blank=True)  # Floor number
+    apartment = models.CharField(max_length=10, blank=True)  # Apartment number
+    
+    additional_info = models.TextField(blank=True)
+    is_default = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    
+    class Meta:
+        ordering = ['-is_default', '-created_at']
+        verbose_name_plural = 'Addresses'
+    
+    def __str__(self):
+        return f"{self.full_name} - {self.area}, {self.governorate}"
+    
+    def get_full_address(self):
+        """Get formatted Kuwaiti address"""
+        parts = []
+        if self.house:
+            parts.append(f"House/Villa: {self.house}")
+        if self.building:
+            parts.append(f"Building: {self.building}")
+        if self.floor:
+            parts.append(f"Floor: {self.floor}")
+        if self.apartment:
+            parts.append(f"Apartment: {self.apartment}")
+        if self.street:
+            parts.append(f"Street: {self.street}")
+        if self.block:
+            parts.append(f"Block: {self.block}")
+        if self.area:
+            parts.append(f"Area: {self.area}")
+        if self.governorate:
+            parts.append(f"Governorate: {self.governorate}")
+        
+        return ", ".join(parts)

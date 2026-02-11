@@ -1,0 +1,111 @@
+<!-- templates/orders/cart_sidebar.html -->
+{% load i18n %}
+
+<div class="cart-sidebar-items">
+    {% if cart and cart.items.count > 0 %}
+        {% for item in cart.items.all %}
+        <div class="cart-item d-flex align-items-center mb-3 pb-3 border-bottom">
+            {% if item.product.image %}
+            <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}" 
+                 class="img-thumbnail me-3" style="width: 60px; height: 60px; object-fit: cover;">
+            {% else %}
+            <div class="img-thumbnail me-3 d-flex align-items-center justify-content-center" 
+                 style="width: 60px; height: 60px; background-color: #f8f9fa;">
+                <i class="fas fa-image text-muted"></i>
+            </div>
+            {% endif %}
+            <div class="flex-grow-1">
+                <h6 class="mb-1">{{ item.product.name|truncatechars:30 }}</h6>
+                <div class="d-flex justify-content-between align-items-center">
+                    <small class="text-muted">{% trans "Qty" %}: {{ item.quantity }}</small>
+                    <span class="fw-bold text-success">
+                        {{ item.get_total|floatformat:3 }} {% trans "KD" %}
+                    </span>
+                </div>
+            </div>
+            <button class="btn btn-sm btn-outline-danger ms-2 remove-cart-item" 
+                    data-item-id="{{ item.id }}">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        {% endfor %}
+        
+        <!-- Subtotal and Actions -->
+        <div class="cart-totals mt-3 pt-3 border-top">
+            <div class="d-flex justify-content-between mb-2">
+                <strong>{% trans "Subtotal:" %}</strong>
+                <span class="text-success fw-bold">
+                    {{ cart.get_total|floatformat:3 }} {% trans "KD" %}
+                </span>
+            </div>
+            <div class="d-flex justify-content-between mb-2">
+                <small>{% trans "Delivery:" %}</small>
+                <small>{% trans "Calculated at checkout" %}</small>
+            </div>
+            <div class="d-flex justify-content-between mb-3 border-top pt-2">
+                <strong>{% trans "Total:" %}</strong>
+                <span class="text-success fw-bold">
+                    {{ cart.get_total|floatformat:3 }} {% trans "KD" %}
+                </span>
+            </div>
+        </div>
+        
+    {% else %}
+        <div class="empty-cart text-center py-5">
+            <i class="fas fa-shopping-cart fa-3x text-muted mb-3"></i>
+            <p class="text-muted">{% trans "Your cart is empty" %}</p>
+            <a href="{% url 'products:product_list' %}" class="btn btn-success btn-sm">
+                <i class="fas fa-store me-1"></i> {% trans "Continue Shopping" %}
+            </a>
+        </div>
+    {% endif %}
+</div>
+
+{% if cart and cart.items.count > 0 %}
+<script>
+$(document).ready(function() {
+    // Remove item from cart
+    $('.remove-cart-item').on('click', function() {
+        var itemId = $(this).data('item-id');
+        var cartItem = $(this).closest('.cart-item');
+        
+        $.ajax({
+            url: '/orders/cart/remove/' + itemId + '/',
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': getCSRFToken()
+            },
+            success: function(response) {
+                if (response.success) {
+                    // Remove item from UI
+                    cartItem.fadeOut(300, function() {
+                        $(this).remove();
+                        
+                        // Update cart badge
+                        updateCartBadge();
+                        
+                        // Reload cart sidebar if empty
+                        if ($('.cart-item').length === 0) {
+                            loadCartSidebar();
+                        } else {
+                            // Update totals
+                            updateCartTotals();
+                        }
+                    });
+                    
+                    showToast('success', response.message || '{% trans "Item removed from cart" %}');
+                }
+            },
+            error: function() {
+                showToast('error', '{% trans "Failed to remove item" %}');
+            }
+        });
+    });
+    
+    function updateCartTotals() {
+        // You can implement AJAX call to update totals
+        // Or calculate client-side if needed
+    }
+});
+</script>
+{% endif %}

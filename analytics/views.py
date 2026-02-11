@@ -1,86 +1,385 @@
-from django.shortcuts import render
+# analytics/views.py
+from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
 from django.utils.translation import gettext as _
-from django.contrib.admin.views.decorators import staff_member_required
-from orders.models import Order
-from products.models import Product
-from affiliates.models import Commission, Referral
-from users.models import User
+from django.contrib import messages
+from django.db.models import Count, Sum, Avg, Q
+from django.utils import timezone
+from datetime import timedelta
+import json
 
-@staff_member_required
-def analytics_dashboard(request):
-    # Basic analytics data
-    total_orders = Order.objects.count()
-    total_revenue = sum(order.total for order in Order.objects.all())
-    total_products = Product.objects.count()
+@login_required
+def dashboard(request):
+    """Analytics dashboard - Admin only"""
+    if not request.user.is_staff:
+        messages.error(request, _('You are not authorized to access analytics dashboard.'))
+        return redirect('home')
+    
+    # Get date range (default: last 30 days)
+    end_date = timezone.now()
+    start_date = end_date - timedelta(days=30)
+    
+    # Import models here to avoid circular imports
+    from users.models import User
+    from products.models import Product, Category
+    from orders.models import Order, OrderItem
+    from affiliates.models import Commission, Referral
+    
+    # User statistics
     total_users = User.objects.count()
-    total_affiliates = User.objects.filter(role='AFFILIATE').count()
-    total_vendors = User.objects.filter(role='VENDOR').count()
+    new_users = User.objects.filter(date_joined__gte=start_date).count()
+    active_users = User.objects.filter(is_active=True).count()
     
-    # Recent orders
-    recent_orders = Order.objects.order_by('-created_at')[:10]
+    # User growth data
+    user_growth_data = []
+    date_labels = []
     
-    # Top products
-    top_products = Product.objects.filter(is_active=True).order_by('-stock_quantity')[:10]
+    current_date = start_date
+    while current_date <= end_date:
+        next_date = current_date + timedelta(days=1)
+        count = User.objects.filter(
+            date_joined__gte=current_date,
+            date_joined__lt=next_date
+        ).count()
+        
+        date_labels.append(current_date.strftime('%d/%m'))
+        user_growth_data.append(count)
+        current_date = next_date
+    
+    # Order statistics
+    total_orders = Order.objects.filter(created_at__range=[start_date, end_date]).count()
+    completed_orders = Order.objects.filter(
+        created_at__range=[start_date, end_date],
+        status='completed'
+    ).count()
+    
+    # Revenue statistics
+    revenue_data = Order.objects.filter(
+        created_at__range=[start_date, end_date],
+        status='completed'
+    ).aggregate(
+        total_revenue=Sum('total'),
+        avg_order_value=Avg('total'),
+        order_count=Count('id')
+    )
+    
+    total_revenue = revenue_data['total_revenue'] or 0
+    avg_order_value = revenue_data['avg_order_value'] or 0
+    
+    # Product statistics
+    total_products = Product.objects.count()
+    active_products = Product.objects.filter(is_active=True).count()
+    low_stock_products = Product.objects.filter(stock_quantity__lt=10, stock_quantity__gt=0).count()
+    out_of_stock_products = Product.objects.filter(stock_quantity=0).count()
+    
+    # Top selling products
+    top_products = OrderItem.objects.filter(
+        order__created_at__range=[start_date, end_date]
+    ).values(
+        'product__name', 'product__category__name'
+    ).annotate(
+        total_sold=Sum('quantity'),
+        total_revenue=Sum('total')
+    ).order_by('-total_sold')[:10]
+    
+    # Category statistics
+    category_stats = Product.objects.values(
+        'category__name'
+    ).annotate(
+        product_count=Count('id'),
+        avg_price=Avg('price')
+    ).order_by('-product_count')
+    
+    # Revenue by day
+    revenue_by_day = []
+    current_date = start_date
+    
+    while current_date <= end_date:
+        next_date = current_date + timedelta(days=1)
+        daily_revenue = Order.objects.filter(
+            created_at__gte=current_date,
+            created_at__lt=next_date,
+            status='completed'
+        ).aggregate(total=Sum('total'))['total'] or 0
+        
+        revenue_by_day.append(float(daily_revenue))
+        current_date = next_date
+    
+    # Commission statistics
+    total_commissions = Commission.objects.filter(
+        created_at__range=[start_date, end_date]
+    ).aggregate(total=Sum('commission_amount'))['total'] or 0
+    
+    paid_commissions = Commission.objects.filter(
+        created_at__range=[start_date, end_date],
+        status='paid'
+    ).aggregate(total=Sum('commission_amount'))['total'] or 0
+    
+    # Referral statistics
+    total_referrals = Referral.objects.filter(created_at__range=[start_date, end_date]).count()
+    active_referrals = Referral.objects.filter(
+        created_at__range=[start_date, end_date],
+        has_made_purchase=True
+    ).count()
     
     context = {
-        'total_orders': total_orders,
-        'total_revenue': total_revenue,
-        'total_products': total_products,
+        # Dates
+        'start_date': start_date,
+        'end_date': end_date,
+        
+        # User stats
         'total_users': total_users,
-        'total_affiliates': total_affiliates,
-        'total_vendors': total_vendors,
-        'recent_orders': recent_orders,
-        'top_products': top_products,
-    }
-    return render(request, 'analytics/dashboard.html', context)
-
-@staff_member_required
-def sales_analytics(request):
-    orders = Order.objects.all().order_by('-created_at')
-    
-    # Calculate monthly sales
-    monthly_sales = {}
-    for order in orders:
-        month_year = order.created_at.strftime('%Y-%m')
-        if month_year not in monthly_sales:
-            monthly_sales[month_year] = 0
-        monthly_sales[month_year] += float(order.total)
-    
-    context = {
-        'orders': orders,
-        'monthly_sales': monthly_sales,
-    }
-    return render(request, 'analytics/sales.html', context)
-
-@staff_member_required
-def product_analytics(request):
-    products = Product.objects.all()
-    low_stock_products = products.filter(stock_quantity__lte=10, stock_quantity__gt=0)
-    out_of_stock_products = products.filter(stock_quantity=0)
-    
-    context = {
-        'total_products': products.count(),
-        'active_products': products.filter(is_active=True).count(),
+        'new_users': new_users,
+        'active_users': active_users,
+        'user_growth_data': json.dumps(user_growth_data),
+        'date_labels': json.dumps(date_labels),
+        
+        # Order stats
+        'total_orders': total_orders,
+        'completed_orders': completed_orders,
+        'total_revenue': total_revenue,
+        'avg_order_value': avg_order_value,
+        'revenue_by_day': json.dumps(revenue_by_day),
+        
+        # Product stats
+        'total_products': total_products,
+        'active_products': active_products,
         'low_stock_products': low_stock_products,
         'out_of_stock_products': out_of_stock_products,
+        'top_products': top_products,
+        'category_stats': category_stats,
+        
+        # Affiliate stats
+        'total_commissions': total_commissions,
+        'paid_commissions': paid_commissions,
+        'total_referrals': total_referrals,
+        'active_referrals': active_referrals,
+        
+        # Chart data
+        'chart_data': {
+            'user_growth': user_growth_data,
+            'revenue_by_day': revenue_by_day,
+        }
     }
-    return render(request, 'analytics/products.html', context)
-
-@staff_member_required
-def affiliate_analytics(request):
-    affiliates = User.objects.filter(role='AFFILIATE')
-    referrals = Referral.objects.all()
-    commissions = Commission.objects.all()
     
-    total_commission = sum(c.commission_amount for c in commissions)
-    total_paid = sum(c.commission_amount for c in commissions.filter(status='PAID'))
+    return render(request, 'analytics/dashboard.html', context)
+
+@login_required
+def user_analytics(request):
+    """User analytics with filters"""
+    if not request.user.is_staff:
+        messages.error(request, _('You are not authorized to access user analytics.'))
+        return redirect('home')
+    
+    from users.models import User
+    
+    users = User.objects.all()
+    
+    # Filters
+    role_filter = request.GET.get('role')
+    date_from = request.GET.get('date_from')
+    date_to = request.GET.get('date_to')
+    search_query = request.GET.get('q')
+    
+    if role_filter:
+        users = users.filter(role=role_filter)
+    
+    if date_from:
+        users = users.filter(date_joined__date__gte=date_from)
+    
+    if date_to:
+        users = users.filter(date_joined__date__lte=date_to)
+    
+    if search_query:
+        users = users.filter(
+            Q(email__icontains=search_query) |
+            Q(first_name__icontains=search_query) |
+            Q(last_name__icontains=search_query) |
+            Q(phone__icontains=search_query)
+        )
+    
+    # User statistics
+    total_users = users.count()
+    active_users = users.filter(is_active=True).count()
+    verified_users = users.filter(is_verified=True).count()
+    
+    # User roles breakdown
+    roles = users.values('role').annotate(count=Count('id')).order_by('-count')
+    
+    # Recent users
+    recent_users = users.order_by('-date_joined')[:10]
     
     context = {
-        'total_affiliates': affiliates.count(),
-        'total_referrals': referrals.count(),
-        'total_commission': total_commission,
-        'total_paid': total_paid,
-        'affiliates': affiliates,
+        'users': users,
+        'total_users': total_users,
+        'active_users': active_users,
+        'verified_users': verified_users,
+        'roles': roles,
+        'recent_users': recent_users,
+        'role_filter': role_filter,
+        'date_from': date_from,
+        'date_to': date_to,
+        'search_query': search_query,
     }
-    return render(request, 'analytics/affiliates.html', context)
+    
+    return render(request, 'analytics/user_analytics.html', context)
+
+@login_required
+def sales_analytics(request):
+    """Sales analytics with filters"""
+    if not request.user.is_staff:
+        messages.error(request, _('You are not authorized to access sales analytics.'))
+        return redirect('home')
+    
+    from orders.models import Order
+    from products.models import Product
+    
+    orders = Order.objects.all()
+    
+    # Date filters
+    period = request.GET.get('period', '30days')
+    date_from = request.GET.get('date_from')
+    date_to = request.GET.get('date_to')
+    
+    # Set date range based on period
+    end_date = timezone.now()
+    if period == '7days':
+        start_date = end_date - timedelta(days=7)
+    elif period == '30days':
+        start_date = end_date - timedelta(days=30)
+    elif period == '90days':
+        start_date = end_date - timedelta(days=90)
+    elif period == 'year':
+        start_date = end_date - timedelta(days=365)
+    else:
+        start_date = end_date - timedelta(days=30)
+    
+    # Override with custom dates if provided
+    if date_from:
+        start_date = timezone.datetime.strptime(date_from, '%Y-%m-%d')
+    if date_to:
+        end_date = timezone.datetime.strptime(date_to, '%Y-%m-%d')
+    
+    orders = orders.filter(created_at__range=[start_date, end_date])
+    
+    # Status filter
+    status_filter = request.GET.get('status')
+    if status_filter:
+        orders = orders.filter(status=status_filter)
+    
+    # Sales statistics
+    sales_stats = orders.aggregate(
+        total_orders=Count('id'),
+        total_revenue=Sum('total'),
+        avg_order_value=Avg('total'),
+        completed_orders=Count('id', filter=Q(status='completed'))
+    )
+    
+    # Revenue by status
+    revenue_by_status = orders.values('status').annotate(
+        order_count=Count('id'),
+        total_revenue=Sum('total')
+    ).order_by('-total_revenue')
+    
+    # Daily revenue trend
+    daily_revenue = []
+    daily_labels = []
+    
+    current_date = start_date
+    while current_date <= end_date:
+        next_date = current_date + timedelta(days=1)
+        daily_total = Order.objects.filter(
+            created_at__gte=current_date,
+            created_at__lt=next_date,
+            status='completed'
+        ).aggregate(total=Sum('total'))['total'] or 0
+        
+        daily_labels.append(current_date.strftime('%d/%m'))
+        daily_revenue.append(float(daily_total))
+        current_date = next_date
+    
+    # Top products by revenue
+    from django.db.models import Sum
+    from orders.models import OrderItem
+    
+    top_products = OrderItem.objects.filter(
+        order__created_at__range=[start_date, end_date]
+    ).values(
+        'product__name',
+        'product__category__name'
+    ).annotate(
+        total_quantity=Sum('quantity'),
+        total_revenue=Sum('total')
+    ).order_by('-total_revenue')[:10]
+    
+    context = {
+        'period': period,
+        'date_from': date_from or start_date.strftime('%Y-%m-%d'),
+        'date_to': date_to or end_date.strftime('%Y-%m-%d'),
+        'sales_stats': sales_stats,
+        'revenue_by_status': revenue_by_status,
+        'daily_labels': json.dumps(daily_labels),
+        'daily_revenue': json.dumps(daily_revenue),
+        'top_products': top_products,
+        'status_filter': status_filter,
+        'orders_count': orders.count(),
+    }
+    
+    return render(request, 'analytics/sales_analytics.html', context)
+
+@login_required
+def export_data(request):
+    """Export analytics data"""
+    if not request.user.is_staff:
+        messages.error(request, _('You are not authorized to export data.'))
+        return redirect('home')
+    
+    export_format = request.GET.get('format', 'csv')
+    
+    if export_format == 'csv':
+        from django.http import HttpResponse
+        import csv
+        
+        response = HttpResponse(content_type='text/csv')
+        response['Content-Disposition'] = 'attachment; filename="analytics_export.csv"'
+        
+        writer = csv.writer(response)
+        
+        # Write header
+        writer.writerow(['Metric', 'Value', 'Date'])
+        
+        # Write data
+        from users.models import User
+        from orders.models import Order
+        
+        total_users = User.objects.count()
+        total_orders = Order.objects.count()
+        total_revenue = Order.objects.filter(status='completed').aggregate(total=Sum('total'))['total'] or 0
+        
+        writer.writerow(['Total Users', total_users, timezone.now().strftime('%Y-%m-%d')])
+        writer.writerow(['Total Orders', total_orders, timezone.now().strftime('%Y-%m-%d')])
+        writer.writerow(['Total Revenue', total_revenue, timezone.now().strftime('%Y-%m-%d')])
+        
+        return response
+    
+    elif export_format == 'json':
+        from django.http import JsonResponse
+        
+        from users.models import User
+        from orders.models import Order
+        from products.models import Product
+        
+        data = {
+            'timestamp': timezone.now().isoformat(),
+            'metrics': {
+                'total_users': User.objects.count(),
+                'active_users': User.objects.filter(is_active=True).count(),
+                'total_products': Product.objects.count(),
+                'total_orders': Order.objects.count(),
+                'total_revenue': float(Order.objects.filter(status='completed').aggregate(total=Sum('total'))['total'] or 0),
+            }
+        }
+        
+        return JsonResponse(data)
+    
+    return redirect('analytics:dashboard')

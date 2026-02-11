@@ -16,7 +16,7 @@
                     {% trans "Connecting businesses with the best grocery suppliers. Quality products, competitive prices, and reliable delivery." %}
                 </p>
                 <div class="d-flex gap-3">
-                    <a href="{% url 'product_list' %}" class="btn btn-accent btn-lg px-4">
+                    <a href="{% url 'products:product_list' %}" class="btn btn-accent btn-lg px-4">
                         <i class="fas fa-shopping-basket me-2"></i> {% trans "Shop Now" %}
                     </a>
                     <a href="{% url 'vendor_register' %}" class="btn btn-outline-light btn-lg px-4">
@@ -38,7 +38,7 @@
         <h2 class="text-center mb-5">{% trans "Browse Categories" %}</h2>
         <div class="row g-4">
             <div class="col-md-4 col-lg-2">
-                <a href="{% url 'category_products' 'grocery' %}" class="card category-card text-center border-0 shadow-sm text-decoration-none">
+                <a href="{% url 'products:category_products' category_slug='grocery' %}" class="card category-card text-center border-0 shadow-sm text-decoration-none">
                     <div class="card-body">
                         <div class="category-icon mb-3">
                             <i class="fas fa-shopping-cart fa-3x text-primary"></i>
@@ -48,7 +48,7 @@
                 </a>
             </div>
             <div class="col-md-4 col-lg-2">
-                <a href="{% url 'category_products' 'vegetables' %}" class="card category-card text-center border-0 shadow-sm text-decoration-none">
+                <a href="{% url 'products:category_products' category_slug='vegetables' %}" class="card category-card text-center border-0 shadow-sm text-decoration-none">
                     <div class="card-body">
                         <div class="category-icon mb-3">
                             <i class="fas fa-carrot fa-3x text-success"></i>
@@ -58,7 +58,7 @@
                 </a>
             </div>
             <div class="col-md-4 col-lg-2">
-                <a href="{% url 'category_products' 'fruits' %}" class="card category-card text-center border-0 shadow-sm text-decoration-none">
+                <a href="{% url 'products:category_products' category_slug='fruits' %}" class="card category-card text-center border-0 shadow-sm text-decoration-none">
                     <div class="card-body">
                         <div class="category-icon mb-3">
                             <i class="fas fa-apple-alt fa-3x text-danger"></i>
@@ -68,7 +68,7 @@
                 </a>
             </div>
             <div class="col-md-4 col-lg-2">
-                <a href="{% url 'category_products' 'dry-fruits' %}" class="card category-card text-center border-0 shadow-sm text-decoration-none">
+                <a href="{% url 'products:category_products' category_slug='dry-fruits' %}" class="card category-card text-center border-0 shadow-sm text-decoration-none">
                     <div class="card-body">
                         <div class="category-icon mb-3">
                             <i class="fas fa-seedling fa-3x text-warning"></i>
@@ -78,7 +78,7 @@
                 </a>
             </div>
             <div class="col-md-4 col-lg-2">
-                <a href="{% url 'category_products' 'fish-meat' %}" class="card category-card text-center border-0 shadow-sm text-decoration-none">
+                <a href="{% url 'products:category_products' category_slug='fish-meat' %}" class="card category-card text-center border-0 shadow-sm text-decoration-none">
                     <div class="card-body">
                         <div class="category-icon mb-3">
                             <i class="fas fa-fish fa-3x text-info"></i>
@@ -88,7 +88,7 @@
                 </a>
             </div>
             <div class="col-md-4 col-lg-2">
-                <a href="{% url 'category_products' 'bakery' %}" class="card category-card text-center border-0 shadow-sm text-decoration-none">
+                <a href="{% url 'products:category_products' category_slug='bakery' %}" class="card category-card text-center border-0 shadow-sm text-decoration-none">
                     <div class="card-body">
                         <div class="category-icon mb-3">
                             <i class="fas fa-bread-slice fa-3x text-secondary"></i>
@@ -106,7 +106,7 @@
     <div class="container">
         <div class="d-flex justify-content-between align-items-center mb-4">
             <h2>{% trans "Featured Products" %}</h2>
-            <a href="{% url 'product_list' %}" class="btn btn-primary">
+            <a href="{% url 'products:product_list' %}" class="btn btn-primary">
                 {% trans "View All" %} <i class="fas fa-arrow-right ms-2"></i>
             </a>
         </div>

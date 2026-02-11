@@ -1,7 +1,9 @@
+from django.conf import settings
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 from django.contrib.auth import get_user_model
 import uuid
+from django.db import models
 
 User = get_user_model()
 
@@ -72,6 +74,7 @@ class Product(models.Model):
     slug = models.SlugField(_('slug'), unique=True)
     description = models.TextField(_('description'), blank=True)
     description_ar = models.TextField(_('description (Arabic)'), blank=True)
+    view_count = models.PositiveIntegerField(default=0)
     
     # Pricing
     price = models.DecimalField(_('price'), max_digits=10, decimal_places=3)
@@ -142,22 +145,51 @@ class ProductImage(models.Model):
         return f"Image for {self.product.name}"
 
 class ProductReview(models.Model):
-    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name='reviews')
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='reviews')
-    rating = models.IntegerField(_('rating'), choices=[(i, i) for i in range(1, 6)])
-    title = models.CharField(_('title'), max_length=200)
-    comment = models.TextField(_('comment'))
-    is_approved = models.BooleanField(_('approved'), default=False)
+    """Product review model"""
+    RATING_CHOICES = [
+        (1, '1 Star'),
+        (2, '2 Stars'),
+        (3, '3 Stars'),
+        (4, '4 Stars'),
+        (5, '5 Stars'),
+    ]
     
+    product = models.ForeignKey('Product', on_delete=models.CASCADE, related_name='reviews')
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    rating = models.IntegerField(choices=RATING_CHOICES)
+    title = models.CharField(max_length=200)
+    comment = models.TextField()
+    is_approved = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+def get_average_rating(self):
+    """Calculate average rating"""
+    reviews = self.reviews.filter(is_approved=True)
+    if reviews.exists():
+        total_rating = sum(review.rating for review in reviews)
+        return total_rating / reviews.count()
+    return 0
+
+def get_discount_percentage(self):
+    """Calculate discount percentage"""
+    if self.compare_price and self.compare_price > self.price:
+        discount = ((self.compare_price - self.price) / self.compare_price) * 100
+        return round(discount)
+    return 0
+
+def get_rating_count(self):
+    """Get count of each rating"""
+    reviews = self.reviews.filter(is_approved=True)
+    rating_counts = {str(i): 0 for i in range(1, 6)}
+    
+    for review in reviews:
+        rating_counts[str(review.rating)] += 1
+    
+    return rating_counts
     
     class Meta:
-        verbose_name = _('product review')
-        verbose_name_plural = _('product reviews')
         ordering = ['-created_at']
-        unique_together = ['product', 'user']
     
     def __str__(self):
-        return f"{self.rating}★ review by {self.user}"
+        return f"{self.user} - {self.product} - {self.rating}"

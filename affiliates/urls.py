@@ -1,12 +1,25 @@
+# affiliates/urls.py
 from django.urls import path
 from . import views
 
 app_name = 'affiliates'
 
 urlpatterns = [
-    path('dashboard/', views.affiliate_dashboard, name='dashboard'),
-    path('referrals/', views.referral_list, name='referrals'),
-    path('commissions/', views.commission_list, name='commissions'),
-    path('withdraw/', views.withdraw_request, name='withdraw'),
-    path('withdrawals/', views.withdrawal_list, name='withdrawals'),
+    # Dashboard
+    path('dashboard/', views.dashboard, name='dashboard'),
+    
+    # Referrals
+    path('referrals/', views.referral_list, name='referral_list'),
+    
+    # Commissions
+    path('commissions/', views.commission_list, name='commission_list'),
+    
+    # Withdrawals
+    path('withdraw/', views.withdraw_funds, name='withdraw_funds'),
+    
+    # Statistics
+    path('stats/', views.referral_stats, name='referral_stats'),
+    
+    # Referral Links
+    path('referral-link/', views.generate_referral_link, name='generate_referral_link'),
 ]

@@ -1,0 +1,96 @@
+<!-- templates/users/placeholder.html -->
+{% extends 'base.html' %}
+{% load static i18n %}
+
+{% block title %}{{ title }} | Foodplaas{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card border-0 shadow-lg">
+                <div class="card-body text-center p-5">
+                    <div class="mb-4">
+                        <i class="{{ icon }} fa-5x text-muted"></i>
+                    </div>
+                    
+                    <h3 class="mb-3">{{ title }}</h3>
+                    <p class="text-muted mb-4">{{ message }}</p>
+                    
+                    {% if title == 'Wishlist' %}
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        {% trans "You'll be able to save your favorite products here and get notified when prices drop." %}
+                    </div>
+                    {% elif title == 'Notifications' %}
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        {% trans "Stay updated with order status, promotions, and important announcements." %}
+                    </div>
+                    {% elif title == 'Sales Report' %}
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        {% trans "Detailed analytics and sales reports for vendors and administrators." %}
+                    </div>
+                    {% endif %}
+                    
+                    <div class="mt-4">
+                        <a href="{% url 'home' %}" class="btn btn-success">
+                            <i class="fas fa-home me-2"></i> {% trans "Back to Home" %}
+                        </a>
+                        <a href="{% url 'users:dashboard' %}" class="btn btn-outline-success ms-2">
+                            <i class="fas fa-tachometer-alt me-2"></i> {% trans "Go to Dashboard" %}
+                        </a>
+                    </div>
+                    
+                    <!-- Progress Bar (Optional) -->
+                    <div class="mt-5">
+                        <div class="d-flex justify-content-between mb-2">
+                            <small>{% trans "Development Progress" %}</small>
+                            <small>65%</small>
+                        </div>
+                        <div class="progress" style="height: 8px;">
+                            <div class="progress-bar progress-bar-striped progress-bar-animated" 
+                                 style="width: 65%"></div>
+                        </div>
+                        <small class="text-muted mt-2 d-block">
+                            {% trans "Estimated completion: March 2026" %}
+                        </small>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Feature Highlights -->
+            <div class="row mt-4">
+                <div class="col-md-4">
+                    <div class="card border-0 shadow-sm h-100">
+                        <div class="card-body text-center">
+                            <i class="fas fa-rocket text-primary fa-2x mb-3"></i>
+                            <h6>{% trans "Fast Development" %}</h6>
+                            <p class="small text-muted">{% trans "Our team is working hard to deliver this feature." %}</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card border-0 shadow-sm h-100">
+                        <div class="card-body text-center">
+                            <i class="fas fa-bell text-warning fa-2x mb-3"></i>
+                            <h6>{% trans "Get Notified" %}</h6>
+                            <p class="small text-muted">{% trans "We'll notify you when this feature is ready." %}</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card border-0 shadow-sm h-100">
+                        <div class="card-body text-center">
+                            <i class="fas fa-headset text-success fa-2x mb-3"></i>
+                            <h6>{% trans "Need Help?" %}</h6>
+                            <p class="small text-muted">{% trans "Contact support if you have urgent requirements." %}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

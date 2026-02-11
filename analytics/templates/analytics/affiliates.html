@@ -1,0 +1,122 @@
+{% extends 'base.html' %}
+{% load static i18n humanize %}
+
+{% block title %}{% trans "Affiliate Analytics - HKO-001" %}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="h3 mb-0">{% trans "Affiliate Analytics" %}</h1>
+            <p class="text-muted">{% trans "Business ID:" %} <strong>{{ business_id }}</strong></p>
+        </div>
+    </div>
+
+    {% if is_affiliate %}
+    <!-- Affiliate Stats -->
+    <div class="row mb-4">
+        <div class="col-lg-3 col-md-6 mb-4">
+            <div class="card border-left-primary shadow">
+                <div class="card-body">
+                    <h6 class="card-title text-muted">{% trans "Total Referrals" %}</h6>
+                    <h3 class="card-text">{{ referral_stats.total_referrals|default:0|intcomma }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6 mb-4">
+            <div class="card border-left-success shadow">
+                <div class="card-body">
+                    <h6 class="card-title text-muted">{% trans "Successful Referrals" %}</h6>
+                    <h3 class="card-text">{{ referral_stats.successful_referrals|default:0|intcomma }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6 mb-4">
+            <div class="card border-left-info shadow">
+                <div class="card-body">
+                    <h6 class="card-title text-muted">{% trans "Conversion Rate" %}</h6>
+                    <h3 class="card-text">{{ conversion_rate }}%</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6 mb-4">
+            <div class="card border-left-warning shadow">
+                <div class="card-body">
+                    <h6 class="card-title text-muted">{% trans "Total Commission" %}</h6>
+                    <h3 class="card-text">{{ CURRENCY_SYMBOL }} {{ referral_stats.total_commission|default:0|floatformat:3|intcomma }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Referrals List -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">{% trans "Referral History" %}</h5>
+                </div>
+                <div class="card-body">
+                    {% if referrals %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>{% trans "Date" %}</th>
+                                    <th>{% trans "Referred User" %}</th>
+                                    <th>{% trans "Status" %}</th>
+                                    <th>{% trans "Commission" %}</th>
+                                    <th>{% trans "Order Value" %}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for referral in referrals %}
+                                <tr>
+                                    <td>{{ referral.created_at|date:"M d, Y" }}</td>
+                                    <td>{{ referral.referred_user.email|default:referral.referred_user.username }}</td>
+                                    <td>
+                                        <span class="badge bg-{% if referral.status == 'COMPLETED' %}success{% elif referral.status == 'PENDING' %}warning{% else %}secondary{% endif %}">
+                                            {{ referral.get_status_display }}
+                                        </span>
+                                    </td>
+                                    <td>{{ CURRENCY_SYMBOL }} {{ referral.commission_earned|default:0|floatformat:3 }}</td>
+                                    <td>{{ CURRENCY_SYMBOL }} {{ referral.order_value|default:0|floatformat:3 }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-user-friends fa-3x text-muted mb-3"></i>
+                        <h4>{% trans "No referrals yet" %}</h4>
+                        <p class="text-muted">{% trans "Start referring customers to earn commissions" %}</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% else %}
+    <!-- Not an affiliate message -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body text-center py-5">
+                    <i class="fas fa-user-tag fa-3x text-muted mb-3"></i>
+                    <h4>{% trans "Affiliate Program Not Active" %}</h4>
+                    <p class="text-muted mb-4">
+                        {% trans "You are not enrolled in the affiliate program." %}
+                    </p>
+                    <a href="#" class="btn btn-primary">
+                        <i class="fas fa-sign-in-alt me-2"></i>
+                        {% trans "Join Affiliate Program" %}
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

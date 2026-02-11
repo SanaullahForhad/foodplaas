@@ -1,0 +1,268 @@
+<!-- templates/users/login.html -->
+{% extends 'base.html' %}
+{% load static i18n %}
+
+{% block title %}{% trans "Login" %} | Foodplaas{% endblock %}
+
+{% block extra_css %}
+<style>
+.login-container {
+    min-height: calc(100vh - 300px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.login-card {
+    width: 100%;
+    max-width: 400px;
+    border: none;
+    border-radius: 10px;
+    box-shadow: 0 0 20px rgba(0,0,0,0.1);
+}
+
+.login-header {
+    background: linear-gradient(135deg, #1A5D1A 0%, #2E8B57 100%);
+    border-radius: 10px 10px 0 0;
+}
+
+.form-control:focus {
+    border-color: #1A5D1A;
+    box-shadow: 0 0 0 0.2rem rgba(26, 93, 26, 0.25);
+}
+
+.btn-login {
+    background: linear-gradient(135deg, #1A5D1A 0%, #2E8B57 100%);
+    border: none;
+    padding: 10px 20px;
+    font-weight: 500;
+}
+
+.btn-login:hover {
+    background: linear-gradient(135deg, #155015 0%, #267949 100%);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(26, 93, 26, 0.2);
+}
+
+.social-login-btn {
+    width: 45px;
+    height: 45px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+    transition: all 0.3s ease;
+}
+
+.social-login-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="login-container py-5">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-6 col-lg-5">
+                <div class="card login-card">
+                    <div class="card-header login-header text-white text-center py-4">
+                        <h3 class="mb-0">
+                            <i class="fas fa-sign-in-alt me-2"></i>
+                            {% trans "Welcome Back" %}
+                        </h3>
+                        <p class="mb-0 opacity-75">{% trans "Sign in to your account" %}</p>
+                    </div>
+                    
+                    <div class="card-body p-4">
+                        {% if messages %}
+                        <div class="mb-3">
+                            {% for message in messages %}
+                            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                        
+                        {% if form.errors %}
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                            <i class="fas fa-exclamation-circle me-2"></i>
+                            {% trans "Invalid email or password. Please try again." %}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                        {% endif %}
+                        
+                        <form method="POST" action="{% url 'users:login' %}">
+                            {% csrf_token %}
+                            
+                            {% if next %}
+                            <input type="hidden" name="next" value="{{ next }}">
+                            {% endif %}
+                            
+                            <!-- Email Input -->
+                            <div class="mb-3">
+                                <label for="id_username" class="form-label">
+                                    <i class="fas fa-envelope me-1"></i> {% trans "Email Address" %}
+                                </label>
+                                <input type="email" 
+                                       name="username" 
+                                       id="id_username" 
+                                       class="form-control form-control-lg" 
+                                       placeholder="{% trans 'you@example.com' %}"
+                                       value="{{ form.username.value|default:'' }}"
+                                       required 
+                                       autofocus>
+                                <div class="form-text">{% trans "Enter the email you used to register" %}</div>
+                            </div>
+                            
+                            <!-- Password Input -->
+                            <div class="mb-3">
+                                <label for="id_password" class="form-label">
+                                    <i class="fas fa-lock me-1"></i> {% trans "Password" %}
+                                </label>
+                                <div class="input-group">
+                                    <input type="password" 
+                                           name="password" 
+                                           id="id_password" 
+                                           class="form-control form-control-lg" 
+                                           placeholder="{% trans 'Enter your password' %}"
+                                           required>
+                                    <button class="btn btn-outline-secondary" type="button" id="togglePassword">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                </div>
+                                <div class="form-text">
+                                    <a href="{% url 'users:password_reset' %}" class="text-decoration-none">
+                                        {% trans "Forgot password?" %}
+                                    </a>
+                                </div>
+                            </div>
+                            
+                            <!-- Remember Me -->
+                            <div class="mb-3 form-check">
+                                <input type="checkbox" class="form-check-input" id="remember_me" name="remember_me">
+                                <label class="form-check-label" for="remember_me">
+                                    {% trans "Remember me" %}
+                                </label>
+                            </div>
+                            
+                            <!-- Submit Button -->
+                            <div class="d-grid gap-2 mb-4">
+                                <button type="submit" class="btn btn-login btn-lg text-white">
+                                    <i class="fas fa-sign-in-alt me-2"></i> {% trans "Sign In" %}
+                                </button>
+                            </div>
+                            
+                            <!-- Divider -->
+                            <div class="text-center mb-4">
+                                <span class="text-muted">{% trans "Or continue with" %}</span>
+                            </div>
+                            
+                            <!-- Social Login (Optional) -->
+                            <div class="text-center mb-4">
+                                <button type="button" class="btn btn-outline-primary social-login-btn me-2" disabled>
+                                    <i class="fab fa-google"></i>
+                                </button>
+                                <button type="button" class="btn btn-outline-dark social-login-btn me-2" disabled>
+                                    <i class="fab fa-apple"></i>
+                                </button>
+                                <button type="button" class="btn btn-outline-primary social-login-btn" disabled>
+                                    <i class="fab fa-facebook-f"></i>
+                                </button>
+                            </div>
+                        </form>
+                        
+                        <!-- Registration Link -->
+                        <div class="text-center mt-4 pt-3 border-top">
+                            <p class="text-muted mb-2">{% trans "Don't have an account?" %}</p>
+                            <div class="d-grid gap-2">
+                                <a href="{% url 'users:register' %}" class="btn btn-outline-success">
+                                    <i class="fas fa-user-plus me-2"></i> {% trans "Create New Account" %}
+                                </a>
+                                <a href="{% url 'users:vendor_register' %}" class="btn btn-outline-primary btn-sm">
+                                    {% trans "Register as Vendor" %}
+                                </a>
+                                <a href="{% url 'users:affiliate_register' %}" class="btn btn-outline-info btn-sm">
+                                    {% trans "Register as Affiliate" %}
+                                </a>
+                            </div>
+                        </div>
+                        
+                        <!-- Terms -->
+                        <div class="text-center mt-4">
+                            <small class="text-muted">
+                                {% trans "By signing in, you agree to our" %}
+                                <a href="#" class="text-decoration-none">{% trans "Terms" %}</a>
+                                {% trans "and" %}
+                                <a href="#" class="text-decoration-none">{% trans "Privacy Policy" %}</a>
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Toggle password visibility
+    const togglePassword = document.getElementById('togglePassword');
+    const passwordInput = document.getElementById('id_password');
+    
+    if (togglePassword && passwordInput) {
+        togglePassword.addEventListener('click', function() {
+            const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+            passwordInput.setAttribute('type', type);
+            
+            // Toggle eye icon
+            const icon = this.querySelector('i');
+            if (type === 'text') {
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
+            } else {
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
+            }
+        });
+    }
+    
+    // Auto-focus email field
+    const emailInput = document.getElementById('id_username');
+    if (emailInput) {
+        emailInput.focus();
+    }
+    
+    // Form validation
+    const form = document.querySelector('form');
+    if (form) {
+        form.addEventListener('submit', function(e) {
+            const email = document.getElementById('id_username').value;
+            const password = document.getElementById('id_password').value;
+            
+            if (!email || !password) {
+                e.preventDefault();
+                showToast('error', '{% trans "Please fill in all fields" %}');
+                return false;
+            }
+            
+            // Email validation
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailRegex.test(email)) {
+                e.preventDefault();
+                showToast('error', '{% trans "Please enter a valid email address" %}');
+                return false;
+            }
+            
+            return true;
+        });
+    }
+});
+</script>
+{% endblock %}

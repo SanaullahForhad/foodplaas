@@ -182,6 +182,42 @@ footer a:hover {
     margin-bottom: 0;
 }
 
+/* Analytics Cards */
+.analytics-card {
+    transition: transform 0.3s ease;
+    border: 1px solid var(--border-color);
+    height: 100%;
+}
+
+.analytics-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+}
+
+.analytics-card .card-body {
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.analytics-card i {
+    margin-bottom: 1rem;
+}
+
+.analytics-card h5 {
+    color: var(--primary-color);
+    font-weight: 600;
+}
+
+.analytics-card p {
+    color: var(--text-light);
+    font-size: 0.9rem;
+    text-align: center;
+    margin-bottom: 1rem;
+}
+
 /* Badges */
 .badge {
     font-weight: 500;
@@ -234,8 +270,12 @@ footer a:hover {
     .product-image {
         height: 150px;
     }
-    
+
     .dashboard-card .card-body {
         padding: 15px;
+    }
+
+    .analytics-card .card-body {
+        padding: 1rem;
     }
 }

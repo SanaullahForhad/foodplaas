@@ -1,0 +1,192 @@
+{% extends 'base.html' %}
+{% load static i18n humanize %}
+
+{% block title %}{% trans "Sales Analytics - HKO-001" %}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="h3 mb-0">{% trans "Sales Analytics" %}</h1>
+            <p class="text-muted">{% trans "Business ID:" %} <strong>{{ business_id }}</strong></p>
+        </div>
+        <div class="col-auto">
+            <form method="get" class="form-inline">
+                <select name="period" class="form-select form-select-sm me-2" onchange="this.form.submit()">
+                    <option value="day" {% if period == 'day' %}selected{% endif %}>{% trans "Today" %}</option>
+                    <option value="week" {% if period == 'week' %}selected{% endif %}>{% trans "This Week" %}</option>
+                    <option value="month" {% if period == 'month' %}selected{% endif %}>{% trans "This Month" %}</option>
+                    <option value="year" {% if period == 'year' %}selected{% endif %}>{% trans "This Year" %}</option>
+                </select>
+                <input type="date" name="start_date" class="form-control form-control-sm me-2" 
+                       value="{{ start_date|date:'Y-m-d' }}">
+                <input type="date" name="end_date" class="form-control form-control-sm me-2" 
+                       value="{{ end_date|date:'Y-m-d' }}">
+                <button type="submit" class="btn btn-primary btn-sm">{% trans "Filter" %}</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Sales Overview -->
+    <div class="row mb-4">
+        <div class="col-lg-3 col-md-6 mb-4">
+            <div class="card">
+                <div class="card-body">
+                    <h6 class="card-title text-muted">{% trans "Total Revenue" %}</h6>
+                    <h3 class="card-text">{{ CURRENCY_SYMBOL }} {{ sales_data.total_revenue|default:0|floatformat:3|intcomma }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6 mb-4">
+            <div class="card">
+                <div class="card-body">
+                    <h6 class="card-title text-muted">{% trans "Total Orders" %}</h6>
+                    <h3 class="card-text">{{ sales_data.total_orders|default:0|intcomma }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6 mb-4">
+            <div class="card">
+                <div class="card-body">
+                    <h6 class="card-title text-muted">{% trans "Avg Order Value" %}</h6>
+                    <h3 class="card-text">{{ CURRENCY_SYMBOL }} {{ sales_data.avg_order_value|default:0|floatformat:3|intcomma }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6 mb-4">
+            <div class="card">
+                <div class="card-body">
+                    <h6 class="card-title text-muted">{% trans "Total Items Sold" %}</h6>
+                    <h3 class="card-text">{{ sales_data.total_items|default:0|intcomma }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sales by Status -->
+    <div class="row mb-4">
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">{% trans "Sales by Status" %}</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>{% trans "Status" %}</th>
+                                    <th>{% trans "Orders" %}</th>
+                                    <th>{% trans "Revenue" %}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in sales_by_status %}
+                                <tr>
+                                    <td>{{ item.status|title }}</td>
+                                    <td>{{ item.count|intcomma }}</td>
+                                    <td>{{ CURRENCY_SYMBOL }} {{ item.revenue|default:0|floatformat:3|intcomma }}</td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="3" class="text-center">{% trans "No data available" %}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Orders -->
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">{% trans "Recent Orders" %}</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>{% trans "Order #" %}</th>
+                                    <th>{% trans "Date" %}</th>
+                                    <th>{% trans "Status" %}</th>
+                                    <th>{% trans "Total" %}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for order in orders %}
+                                <tr>
+                                    <td>{{ order.order_number|default:order.id|truncatechars:10 }}</td>
+                                    <td>{{ order.created_at|date:"M d, Y" }}</td>
+                                    <td>
+                                        <span class="badge bg-{% if order.status == 'DELIVERED' %}success{% elif order.status == 'CANCELLED' %}danger{% else %}warning{% endif %}">
+                                            {{ order.get_status_display }}
+                                        </span>
+                                    </td>
+                                    <td>{{ CURRENCY_SYMBOL }} {{ order.total|floatformat:3 }}</td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="4" class="text-center">{% trans "No orders found" %}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Monthly Trend Chart (if available) -->
+    {% if monthly_trend %}
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">{% trans "Monthly Sales Trend" %}</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="monthlyChart" height="100"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+{% if monthly_trend %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    var ctx = document.getElementById('monthlyChart').getContext('2d');
+    var monthlyChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+            datasets: [{
+                label: '{% trans "Monthly Sales" %} ({{ CURRENCY_SYMBOL }})',
+                data: [{% for month in monthly_trend %}{{ month.sales }},{% endfor %}],
+                backgroundColor: 'rgba(54, 162, 235, 0.5)',
+                borderColor: 'rgba(54, 162, 235, 1)',
+                borderWidth: 1
+            }]
+        },
+        options: {
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(value) {
+                            return '{{ CURRENCY_SYMBOL }} ' + value;
+                        }
+                    }
+                }
+            }
+        }
+    });
+</script>
+{% endif %}
+{% endblock %}

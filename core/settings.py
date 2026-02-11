@@ -18,13 +18,14 @@ SECRET_KEY = config('SECRET_KEY', default='django-insecure-fallback-key-change-t
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = config('DEBUG', default=True, cast=bool)
 
-ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='localhost,127.0.0.1').split(',')
+# Allowed hosts with whitespace handling
+ALLOWED_HOSTS = [host.strip() for host in config('ALLOWED_HOSTS', default='localhost,127.0.0.1').split(',')]
 
 # Application definition
 INSTALLED_APPS = [
     # Django Jazzmin Admin
     'jazzmin',
-    
+
     # Django Core
     'django.contrib.admin',
     'django.contrib.auth',
@@ -33,11 +34,11 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'django.contrib.humanize',
-    
+
     # Third Party Apps
     'mathfilters',
     'django_cleanup.apps.CleanupConfig',
-    
+
     # Local Apps
     'users',
     'products',
@@ -126,7 +127,7 @@ LOCALE_PATHS = [
 # Static files (CSS, JavaScript, Images)
 STATIC_URL = 'static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
-STATIC_ROOT = BASE_DIR / 'staticfiles'
+STATIC_ROOT = BASE_DIR / 'static_collected'
 
 # Media files
 MEDIA_URL = 'media/'
@@ -139,13 +140,24 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 AUTH_USER_MODEL = 'users.User'
 
 # Login/Logout URLs
-LOGIN_URL = 'login'
-LOGIN_REDIRECT_URL = 'dashboard'
+LOGIN_URL = 'users:login'
+LOGIN_REDIRECT_URL = 'users:dashboard'
 LOGOUT_REDIRECT_URL = 'home'
 
 # Session settings
 SESSION_COOKIE_AGE = 86400  # 24 hours in seconds
 SESSION_SAVE_EVERY_REQUEST = True
+
+# CSRF settings for AJAX compatibility
+CSRF_USE_SESSIONS = False
+CSRF_COOKIE_HTTPONLY = False  # Must be False for AJAX to work
+CSRF_COOKIE_SAMESITE = 'Lax'
+CSRF_TRUSTED_ORIGINS = [origin.strip() for origin in config('CSRF_TRUSTED_ORIGINS', default='').split(',')] if config('CSRF_TRUSTED_ORIGINS', default='') else []
+
+# Currency and Business Settings
+CURRENCY_SYMBOL = 'KD'  # Kuwaiti Dinar
+BUSINESS_NAME = 'Foodplaas'
+BUSINESS_ID = 'HKO-001'  # Your business ID
 
 # Jazzmin Admin Configuration
 JAZZMIN_SETTINGS = {
@@ -225,3 +237,29 @@ JAZZMIN_UI_TWEAKS = {
         "success": "btn-success"
     },
 }
+
+# Security settings for production
+if not DEBUG:
+    # HTTPS settings
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = 31536000  # 1 year
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_HSTS_PRELOAD = True
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    SECURE_BROWSER_XSS_FILTER = True
+    X_FRAME_OPTIONS = 'DENY'
+
+    # File upload settings
+    FILE_UPLOAD_PERMISSIONS = 0o644
+    FILE_UPLOAD_DIRECTORY_PERMISSIONS = 0o755
+
+# Email configuration (READY FOR INTEGRATION)
+EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+EMAIL_HOST = 'smtp.gmail.com'
+EMAIL_PORT = 587
+EMAIL_USE_TLS = True
+EMAIL_HOST_USER = config('EMAIL_HOST_USER', default='')
+EMAIL_HOST_PASSWORD = config('EMAIL_HOST_PASSWORD', default='')
+DEFAULT_FROM_EMAIL = 'Foodplaas <noreply@foodplaas.com>'

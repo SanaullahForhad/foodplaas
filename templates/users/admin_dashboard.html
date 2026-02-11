@@ -1,0 +1,195 @@
+{% extends 'base.html' %}
+{% load static i18n %}
+
+{% block title %}{% trans "Admin Dashboard - Foodplaas" %}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="fas fa-tachometer-alt me-2"></i> {% trans "Admin Dashboard" %}</h2>
+        <a href="/admin/" class="btn btn-primary">
+            <i class="fas fa-cog me-2"></i> {% trans "Admin Panel" %}
+        </a>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="row mb-4">
+        <div class="col-md-3 col-6 mb-3">
+            <div class="card dashboard-card">
+                <div class="card-body">
+                    <h6 class="text-muted text-uppercase">{% trans "Total Users" %}</h6>
+                    <h3 class="mb-0">{{ total_users }}</h3>
+                    <p class="text-muted mb-0">{% trans "All users" %}</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+            <div class="card dashboard-card">
+                <div class="card-body">
+                    <h6 class="text-muted text-uppercase">{% trans "Total Products" %}</h6>
+                    <h3 class="mb-0">{{ total_products }}</h3>
+                    <p class="text-muted mb-0">{% trans "All products" %}</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+            <div class="card dashboard-card">
+                <div class="card-body">
+                    <h6 class="text-muted text-uppercase">{% trans "Total Orders" %}</h6>
+                    <h3 class="mb-0">{{ total_orders }}</h3>
+                    <p class="text-muted mb-0">{% trans "All orders" %}</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+            <div class="card dashboard-card">
+                <div class="card-body">
+                    <h6 class="text-muted text-uppercase">{% trans "Total Revenue" %}</h6>
+                    <h3 class="mb-0">{{ CURRENCY_SYMBOL }} {{ total_revenue|floatformat:3 }}</h3>
+                    <p class="text-muted mb-0">{% trans "All time" %}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="fas fa-bolt me-2"></i> {% trans "Quick Actions" %}</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-3 mb-3">
+                    <a href="/admin/users/user/" class="btn btn-outline-primary w-100">
+                        <i class="fas fa-users me-2"></i> {% trans "Manage Users" %}
+                    </a>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <a href="/admin/products/product/" class="btn btn-outline-success w-100">
+                        <i class="fas fa-shopping-basket me-2"></i> {% trans "Manage Products" %}
+                    </a>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <a href="/admin/orders/order/" class="btn btn-outline-info w-100">
+                        <i class="fas fa-shopping-cart me-2"></i> {% trans "Manage Orders" %}
+                    </a>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <a href="/admin/affiliates/affiliatesettings/" class="btn btn-outline-warning w-100">
+                        <i class="fas fa-user-friends me-2"></i> {% trans "Affiliate Settings" %}
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Analytics Section -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="fas fa-chart-line me-2"></i> {% trans "Analytics & Reports" %}</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <div class="card analytics-card">
+                        <div class="card-body text-center">
+                            <i class="fas fa-chart-bar fa-2x text-primary mb-3"></i>
+                            <h5>{% trans "Sales Analytics" %}</h5>
+                            <p class="text-muted">{% trans "Sales performance & trends" %}</p>
+                            <a href="{% url 'users:analytics_dashboard' %}" class="btn btn-sm btn-outline-primary">
+                                {% trans "View Report" %}
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <div class="card analytics-card">
+                        <div class="card-body text-center">
+                            <i class="fas fa-box fa-2x text-info mb-3"></i>
+                            <h5>{% trans "Product Analytics" %}</h5>
+                            <p class="text-muted">{% trans "Product performance & insights" %}</p>
+                            <a href="{% url "products:product_list" %}" class="btn btn-sm btn-outline-info">
+                                {% trans "View Insights" %}
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <div class="card analytics-card">
+                        <div class="card-body text-center">
+                            <i class="fas fa-user-friends fa-2x text-success mb-3"></i>
+                            <h5>{% trans "Affiliate Analytics" %}</h5>
+                            <p class="text-muted">{% trans "Referral & commission data" %}</p>
+                            <a href="{% url 'affiliates:dashboard' %}" class="btn btn-sm btn-outline-success">
+                                {% trans "View Analytics" %}
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Activities -->
+    <div class="row">
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-users me-2"></i> {% trans "Recent Users" %}</h5>
+                </div>
+                <div class="card-body">
+                    {% if recent_users %}
+                    <div class="list-group list-group-flush">
+                        {% for recent_user in recent_users %}
+                        <div class="list-group-item">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="mb-0">{{ recent_user.get_full_name }}</h6>
+                                    <small class="text-muted">{{ recent_user.email }} • {{ recent_user.get_role_display }}</small>
+                                </div>
+                                <span class="badge bg-primary">{{ recent_user.date_joined|timesince }} {% trans "ago" %}</span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="text-muted text-center py-3">{% trans "No recent users" %}</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-shopping-cart me-2"></i> {% trans "Recent Orders" %}</h5>
+                </div>
+                <div class="card-body">
+                    {% if recent_orders %}
+                    <div class="list-group list-group-flush">
+                        {% for order in recent_orders %}
+                        <div class="list-group-item">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="mb-0">{% trans "Order" %} #{{ order.order_number|default:order.id|slice:":8" }}</h6>
+                                    <small class="text-muted">{{ order.user.email }} • {{ CURRENCY_SYMBOL }} {{ order.total }}</small>
+                                </div>
+                                <span class="badge
+                                    {% if order.status == 'DELIVERED' %}bg-success
+                                    {% elif order.status == 'CANCELLED' %}bg-danger
+                                    {% else %}bg-warning text-dark{% endif %}">
+                                    {{ order.get_status_display }}
+                                </span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="text-muted text-center py-3">{% trans "No recent orders" %}</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

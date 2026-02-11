@@ -1,0 +1,137 @@
+{% extends 'base.html' %}
+{% load static i18n humanize %}
+
+{% block title %}{% trans "Product Analytics - HKO-001" %}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="h3 mb-0">{% trans "Product Performance" %}</h1>
+            <p class="text-muted">{% trans "Business ID:" %} <strong>{{ business_id }}</strong></p>
+        </div>
+        <div class="col-auto">
+            <span class="badge bg-primary">{% trans "Total Products:" %} {{ total_products }}</span>
+        </div>
+    </div>
+
+    <!-- Category Performance -->
+    <div class="row mb-4">
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">{% trans "Performance by Category" %}</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>{% trans "Category" %}</th>
+                                    <th>{% trans "Products" %}</th>
+                                    <th>{% trans "Quantity Sold" %}</th>
+                                    <th>{% trans "Revenue" %}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for category, data in category_performance.items %}
+                                <tr>
+                                    <td>{{ category }}</td>
+                                    <td>{{ data.product_count|intcomma }}</td>
+                                    <td>{{ data.total_sold|intcomma }}</td>
+                                    <td>{{ CURRENCY_SYMBOL }} {{ data.total_revenue|floatformat:3|intcomma }}</td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="4" class="text-center">{% trans "No category data available" %}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Performance Summary -->
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">{% trans "Performance Summary" %}</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <div class="card bg-light">
+                                <div class="card-body text-center">
+                                    <h6 class="text-muted">{% trans "Total Products" %}</h6>
+                                    <h3>{{ total_products|intcomma }}</h3>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <div class="card bg-light">
+                                <div class="card-body text-center">
+                                    <h6 class="text-muted">{% trans "Categories" %}</h6>
+                                    <h3>{{ category_performance|length|intcomma }}</h3>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Product Performance Table -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">{% trans "Product Performance Details" %}</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>{% trans "Product Name" %}</th>
+                                    <th>{% trans "SKU" %}</th>
+                                    <th>{% trans "Unit Price" %}</th>
+                                    <th>{% trans "Quantity Sold" %}</th>
+                                    <th>{% trans "Total Revenue" %}</th>
+                                    <th>{% trans "Avg per Order" %}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for product in product_performance %}
+                                <tr>
+                                    <td>{{ product.product_name }}</td>
+                                    <td><code>{{ product.sku }}</code></td>
+                                    <td>{{ CURRENCY_SYMBOL }} {{ product.unit_price|floatformat:3 }}</td>
+                                    <td>{{ product.total_sold|default:0|intcomma }}</td>
+                                    <td>{{ CURRENCY_SYMBOL }} {{ product.total_revenue|default:0|floatformat:3|intcomma }}</td>
+                                    <td>{{ product.avg_quantity|default:0|floatformat:1 }}</td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="6" class="text-center">{% trans "No product data available" %}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    {% if product_performance|length > 20 %}
+                    <div class="text-center mt-3">
+                        <p class="text-muted">
+                            {% trans "Showing top 50 products out of" %} {{ product_performance|length }}
+                        </p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

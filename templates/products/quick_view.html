@@ -1,0 +1,199 @@
+<!-- templates/products/quick_view.html -->
+{% load static i18n %}
+
+<div class="quick-view-modal-content">
+    <div class="row">
+        <div class="col-md-6">
+            <!-- Product Image -->
+            <div class="text-center mb-3">
+                <img src="{% if product.image %}{{ product.image.url }}{% else %}{% static 'images/no-image.png' %}{% endif %}" 
+                     alt="{{ product.name }}" class="img-fluid rounded" style="max-height: 300px;">
+            </div>
+        </div>
+        
+        <div class="col-md-6">
+            <!-- Product Info -->
+            <h4 class="mb-2">{{ product.name }}</h4>
+            
+            <!-- Rating -->
+            <div class="mb-2">
+                <div class="rating-stars" style="color: #ffc107;">
+                    {% with avg_rating=product.get_average_rating %}
+                        {% for i in "12345" %}
+                            {% if forloop.counter <= avg_rating %}
+                            <i class="fas fa-star"></i>
+                            {% elif forloop.counter <= avg_rating|add:"0.5" %}
+                            <i class="fas fa-star-half-alt"></i>
+                            {% else %}
+                            <i class="far fa-star"></i>
+                            {% endif %}
+                        {% endfor %}
+                    {% endwith %}
+                    <span class="text-muted ms-2">({{ product.reviews.count }})</span>
+                </div>
+            </div>
+            
+            <!-- Price -->
+            <div class="mb-3">
+                <h3 class="text-success">{{ product.price|floatformat:3 }} {% trans "KD" %}</h3>
+                {% if product.compare_price %}
+                <del class="text-muted">{{ product.compare_price|floatformat:3 }} {% trans "KD" %}</del>
+                <span class="badge bg-danger ms-2">
+                    {{ product.get_discount_percentage }}% {% trans "OFF" %}
+                </span>
+                {% endif %}
+            </div>
+            
+            <!-- Stock Status -->
+            <div class="mb-3">
+                {% if product.stock_quantity > 10 %}
+                <span class="badge bg-success">
+                    <i class="fas fa-check-circle me-1"></i> {% trans "In Stock" %}
+                </span>
+                {% elif product.stock_quantity > 0 %}
+                <span class="badge bg-warning">
+                    <i class="fas fa-exclamation-triangle me-1"></i> {% trans "Low Stock" %}
+                </span>
+                {% else %}
+                <span class="badge bg-danger">
+                    <i class="fas fa-times-circle me-1"></i> {% trans "Out of Stock" %}
+                </span>
+                {% endif %}
+            </div>
+            
+            <!-- Description -->
+            <div class="mb-3">
+                <p class="text-muted">{{ product.description|truncatechars:150 }}</p>
+            </div>
+            
+            <!-- Add to Cart Form -->
+            {% if product.stock_quantity > 0 %}
+            <div class="mb-3">
+                <div class="input-group" style="width: 150px;">
+                    <button class="btn btn-outline-secondary" type="button" onclick="quickViewDecrease()">-</button>
+                    <input type="number" id="quick-view-quantity" value="1" min="1" max="{{ product.stock_quantity }}" 
+                           class="form-control text-center">
+                    <button class="btn btn-outline-secondary" type="button" onclick="quickViewIncrease()">+</button>
+                </div>
+            </div>
+            
+            <div class="d-flex gap-2">
+                <button class="btn btn-success flex-grow-1" onclick="addToCartFromQuickView({{ product.id }})">
+                    <i class="fas fa-cart-plus me-2"></i> {% trans "Add to Cart" %}
+                </button>
+                <button class="btn btn-outline-danger" onclick="toggleWishlistFromQuickView({{ product.id }}, this)">
+                    <i class="far fa-heart"></i>
+                </button>
+            </div>
+            {% else %}
+            <div class="alert alert-warning">
+                {% trans "This product is currently out of stock." %}
+            </div>
+            {% endif %}
+            
+            <!-- Quick Links -->
+            <div class="mt-3">
+                <a href="{% url 'products:product_detail' product.slug %}" class="btn btn-outline-primary btn-sm">
+                    <i class="fas fa-eye me-1"></i> {% trans "View Full Details" %}
+                </a>
+                <a href="#" class="btn btn-outline-secondary btn-sm ms-2" onclick="shareProductQuickView()">
+                    <i class="fas fa-share-alt me-1"></i> {% trans "Share" %}
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function quickViewDecrease() {
+    const input = document.getElementById('quick-view-quantity');
+    let value = parseInt(input.value);
+    if (value > 1) {
+        input.value = value - 1;
+    }
+}
+
+function quickViewIncrease() {
+    const input = document.getElementById('quick-view-quantity');
+    let value = parseInt(input.value);
+    const max = parseInt(input.max);
+    if (value < max) {
+        input.value = value + 1;
+    }
+}
+
+function addToCartFromQuickView(productId) {
+    const quantity = document.getElementById('quick-view-quantity').value;
+    
+    $.ajax({
+        url: '/orders/cart/add/' + productId + '/',
+        method: 'POST',
+        data: {
+            'quantity': quantity,
+            'csrfmiddlewaretoken': getCSRFToken()
+        },
+        success: function(response) {
+            if (response.success) {
+                updateCartBadge();
+                showToast('success', 'Added to cart!');
+                
+                // Close modal
+                const modal = bootstrap.Modal.getInstance(document.getElementById('quickViewModal'));
+                if (modal) modal.hide();
+                
+                // Update cart sidebar if open
+                if ($('#cartOffcanvas').hasClass('show')) {
+                    loadCartSidebar();
+                }
+            }
+        },
+        error: function() {
+            showToast('error', 'Failed to add to cart');
+        }
+    });
+}
+
+function toggleWishlistFromQuickView(productId, button) {
+    $.ajax({
+        url: '/products/wishlist/toggle/' + productId + '/',
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': getCSRFToken()
+        },
+        success: function(response) {
+            if (response.in_wishlist) {
+                button.innerHTML = '<i class="fas fa-heart"></i>';
+                button.classList.remove('btn-outline-danger');
+                button.classList.add('btn-danger');
+                showToast('success', 'Added to wishlist!');
+            } else {
+                button.innerHTML = '<i class="far fa-heart"></i>';
+                button.classList.remove('btn-danger');
+                button.classList.add('btn-outline-danger');
+                showToast('info', 'Removed from wishlist');
+            }
+            updateWishlistCount();
+        },
+        error: function() {
+            showToast('error', 'Failed to update wishlist');
+        }
+    });
+}
+
+function shareProductQuickView() {
+    const url = window.location.origin + "{% url 'products:product_detail' product.slug %}";
+    const title = "{{ product.name|escapejs }}";
+    
+    if (navigator.share) {
+        navigator.share({
+            title: title,
+            text: 'Check out this product on Foodplaas: ' + title,
+            url: url
+        });
+    } else {
+        navigator.clipboard.writeText(url).then(() => {
+            showToast('success', 'Product link copied to clipboard!');
+        });
+    }
+}
+</script>

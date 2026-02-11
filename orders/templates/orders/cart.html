@@ -1,0 +1,290 @@
+<!-- orders/templates/orders/cart.html -->
+{% extends 'base.html' %}
+{% load static i18n %}
+
+{% block title %}{% trans "Shopping Cart" %} | Foodplaas{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row">
+        <div class="col-lg-8">
+            <!-- Cart Items -->
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0"><i class="fas fa-shopping-cart me-2"></i> {% trans "Shopping Cart" %}</h4>
+                </div>
+                <div class="card-body">
+                    {% if cart and cart.items.count > 0 %}
+                        <div class="table-responsive">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>{% trans "Product" %}</th>
+                                        <th>{% trans "Price" %}</th>
+                                        <th>{% trans "Quantity" %}</th>
+                                        <th>{% trans "Total" %}</th>
+                                        <th>{% trans "Action" %}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for item in cart.items.all %}
+                                    <tr id="cart-item-{{ item.id }}">
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                {% if item.product.image %}
+                                                <img src="{{ item.product.image.url }}" 
+                                                     alt="{{ item.product.name }}" 
+                                                     class="img-thumbnail me-3" style="width: 80px; height: 80px; object-fit: cover;">
+                                                {% else %}
+                                                <div class="img-thumbnail me-3 d-flex align-items-center justify-content-center" 
+                                                     style="width: 80px; height: 80px; background-color: #f8f9fa;">
+                                                    <i class="fas fa-image text-muted"></i>
+                                                </div>
+                                                {% endif %}
+                                                <div>
+                                                    <h6 class="mb-1">
+                                                        <a href="{% url 'products:product_detail' item.product.slug %}" 
+                                                           class="text-decoration-none">
+                                                            {{ item.product.name }}
+                                                        </a>
+                                                    </h6>
+                                                    <small class="text-muted">{{ item.product.category.name }}</small>
+                                                    {% if item.product.stock_quantity < item.quantity %}
+                                                    <div class="text-danger small">
+                                                        <i class="fas fa-exclamation-triangle"></i>
+                                                        {% trans "Only" %} {{ item.product.stock_quantity }} {% trans "available" %}
+                                                    </div>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="align-middle">
+                                            <span class="text-success fw-bold">
+                                                {{ item.product.price|floatformat:3 }} {% trans "KD" %}
+                                            </span>
+                                        </td>
+                                        <td class="align-middle">
+                                            <div class="input-group" style="width: 120px;">
+                                                <button class="btn btn-outline-secondary btn-sm" 
+                                                        onclick="updateQuantity({{ item.id }}, -1)">-</button>
+                                                <input type="number" id="quantity-{{ item.id }}" 
+                                                       value="{{ item.quantity }}" min="1" 
+                                                       max="{{ item.product.stock_quantity }}"
+                                                       class="form-control form-control-sm text-center">
+                                                <button class="btn btn-outline-secondary btn-sm" 
+                                                        onclick="updateQuantity({{ item.id }}, 1)">+</button>
+                                            </div>
+                                            <button class="btn btn-sm btn-link text-danger p-0 mt-1" 
+                                                    onclick="removeItem({{ item.id }})">
+                                                <small><i class="fas fa-trash-alt me-1"></i> {% trans "Remove" %}</small>
+                                            </button>
+                                        </td>
+                                        <td class="align-middle">
+                                            <span class="text-success fw-bold">
+                                                {{ item.get_total|floatformat:3 }} {% trans "KD" %}
+                                            </span>
+                                        </td>
+                                        <td class="align-middle">
+                                            <button class="btn btn-sm btn-outline-danger" 
+                                                    onclick="removeItem({{ item.id }})">
+                                                <i class="fas fa-trash-alt"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <!-- Continue Shopping Button -->
+                        <div class="mt-4">
+                            <a href="{% url 'products:product_list' %}" class="btn btn-outline-success">
+                                <i class="fas fa-arrow-left me-2"></i> {% trans "Continue Shopping" %}
+                            </a>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-5">
+                            <i class="fas fa-shopping-cart fa-3x text-muted mb-3"></i>
+                            <h5 class="text-muted">{% trans "Your cart is empty" %}</h5>
+                            <p class="text-muted">{% trans "Add some products to your cart and they will appear here." %}</p>
+                            <a href="{% url 'products:product_list' %}" class="btn btn-success mt-2">
+                                <i class="fas fa-store me-2"></i> {% trans "Start Shopping" %}
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-4">
+            <!-- Order Summary -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-receipt me-2"></i> {% trans "Order Summary" %}</h5>
+                </div>
+                <div class="card-body">
+                    {% if cart and cart.items.count > 0 %}
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>{% trans "Subtotal" %}</span>
+                                <span id="cart-subtotal" class="fw-bold">
+                                    {{ cart.get_total|floatformat:3 }} {% trans "KD" %}
+                                </span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>{% trans "Shipping" %}</span>
+                                <span class="text-muted">{% trans "Calculated at checkout" %}</span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>{% trans "Tax (5%)" %}</span>
+                                <span id="cart-tax" class="text-muted">
+                                    {{ cart.get_tax|floatformat:3 }} {% trans "KD" %}
+                                </span>
+                            </div>
+                            <hr>
+                            <div class="d-flex justify-content-between mb-3">
+                                <strong>{% trans "Total" %}</strong>
+                                <strong id="cart-total" class="text-success">
+                                    {{ cart.get_total_with_tax|floatformat:3 }} {% trans "KD" %}
+                                </strong>
+                            </div>
+                        </div>
+                        
+                        <!-- Checkout Button -->
+                        <a href="{% url 'orders:checkout' %}" class="btn btn-success btn-lg w-100 mb-3">
+                            <i class="fas fa-credit-card me-2"></i> {% trans "Proceed to Checkout" %}
+                        </a>
+                        
+                        <!-- Secure Checkout Info -->
+                        <div class="alert alert-info small">
+                            <div class="d-flex">
+                                <i class="fas fa-shield-alt me-2 mt-1"></i>
+                                <div>
+                                    <strong>{% trans "Secure Checkout" %}</strong>
+                                    <p class="mb-0">{% trans "Your payment information is encrypted and secure." %}</p>
+                                </div>
+                            </div>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-3">
+                            <p class="text-muted">{% trans "Add items to cart to see order summary" %}</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Payment Methods -->
+            <div class="card mt-3">
+                <div class="card-body">
+                    <h6 class="mb-3">{% trans "Accepted Payment Methods" %}</h6>
+                    <div class="d-flex flex-wrap gap-2">
+                        <span class="badge bg-light text-dark p-2"><i class="fab fa-cc-visa fa-lg me-1"></i> Visa</span>
+                        <span class="badge bg-light text-dark p-2"><i class="fab fa-cc-mastercard fa-lg me-1"></i> MasterCard</span>
+                        <span class="badge bg-light text-dark p-2"><i class="fas fa-credit-card fa-lg me-1"></i> KNET</span>
+                        <span class="badge bg-light text-dark p-2"><i class="fas fa-money-bill-wave fa-lg me-1"></i> Cash</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Update quantity
+function updateQuantity(itemId, change) {
+    const input = document.getElementById('quantity-' + itemId);
+    let quantity = parseInt(input.value) + change;
+    
+    if (quantity < 1) quantity = 1;
+    if (quantity > parseInt(input.max)) {
+        showToast('warning', '{% trans "Maximum stock reached" %}');
+        quantity = parseInt(input.max);
+    }
+    
+    input.value = quantity;
+    
+    // Send AJAX request to update cart
+    $.ajax({
+        url: '/orders/cart/update/' + itemId + '/',
+        method: 'POST',
+        data: {
+            'quantity': quantity,
+            'csrfmiddlewaretoken': getCSRFToken()
+        },
+        success: function(response) {
+            if (response.success) {
+                // Update item total in table
+                const row = document.getElementById('cart-item-' + itemId);
+                const totalCell = row.querySelector('td:nth-child(4) span');
+                
+                // Update cart totals
+                document.getElementById('cart-subtotal').textContent = 
+                    response.cart_total.toFixed(3) + ' {% trans "KD" %}';
+                document.getElementById('cart-total').textContent = 
+                    response.cart_total.toFixed(3) + ' {% trans "KD" %}';
+                
+                // Update cart badge
+                updateCartBadge();
+                
+                showToast('success', '{% trans "Cart updated" %}');
+            } else {
+                showToast('error', response.message);
+            }
+        }
+    });
+}
+
+// Remove item from cart
+function removeItem(itemId) {
+    if (confirm('{% trans "Are you sure you want to remove this item from your cart?" %}')) {
+        $.ajax({
+            url: '/orders/cart/remove/' + itemId + '/',
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': getCSRFToken()
+            },
+            success: function(response) {
+                if (response.success) {
+                    // Remove row from table
+                    document.getElementById('cart-item-' + itemId).remove();
+                    
+                    // Update cart badge
+                    updateCartBadge();
+                    
+                    // Update cart totals
+                    updateCartTotals();
+                    
+                    showToast('success', response.message);
+                    
+                    // If cart is empty, reload page
+                    if (response.count === 0) {
+                        setTimeout(function() {
+                            location.reload();
+                        }, 1000);
+                    }
+                }
+            },
+            error: function() {
+                showToast('error', '{% trans "Failed to remove item" %}');
+            }
+        });
+    }
+}
+
+// Update cart totals
+function updateCartTotals() {
+    $.ajax({
+        url: '/orders/cart/count/',
+        method: 'GET',
+        success: function(response) {
+            // If cart is empty, reload page
+            if (response.count === 0) {
+                setTimeout(function() {
+                    location.reload();
+                }, 1000);
+            }
+        }
+    });
+}
+</script>
+{% endblock %}

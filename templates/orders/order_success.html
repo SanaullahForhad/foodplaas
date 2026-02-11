@@ -1,0 +1,90 @@
+{% extends 'base.html' %}
+{% load static i18n %}
+
+{% block title %}{% trans "Order Placed - Foodplaas" %}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow text-center">
+                <div class="card-body p-5">
+                    <div class="mb-4">
+                        <i class="fas fa-check-circle fa-5x text-success"></i>
+                    </div>
+                    <h2 class="mb-3">{% trans "Order Placed Successfully!" %}</h2>
+                    
+                    <div class="card mb-4">
+                        <div class="card-body">
+                            <h4 class="mb-3">Order #{{ order.order_number }}</h4>
+                            <div class="row text-start">
+                                <div class="col-md-6">
+                                    <p class="mb-1"><strong>{% trans "Order Date" %}</strong></p>
+                                    <p>{{ order.created_at|date:"F d, Y H:i" }}</p>
+                                    
+                                    <p class="mb-1"><strong>{% trans "Shipping Address" %}</strong></p>
+                                    <p class="mb-0">
+                                        {{ order.shipping_name }}<br>
+                                        {{ order.shipping_address }}<br>
+                                        {{ order.shipping_city }}, {{ order.shipping_country }}
+                                    </p>
+                                </div>
+                                <div class="col-md-6">
+                                    <p class="mb-1"><strong>{% trans "Payment Method" %}</strong></p>
+                                    <p>{{ order.get_payment_method_display|default:"Cash on Delivery" }}</p>
+                                    
+                                    <p class="mb-1"><strong>{% trans "Order Total" %}</strong></p>
+                                    <h4 class="text-success">{{ CURRENCY_SYMBOL }} {{ order.total }}</h4>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <p class="text-muted mb-4">
+                        {% trans "Thank you for your order! We have received your order and will begin processing it right away." %}
+                    </p>
+                    
+                    <div class="d-grid gap-2 col-md-8 mx-auto">
+                        <a href="{% url 'order_detail' order.id %}" class="btn btn-primary btn-lg">
+                            <i class="fas fa-eye me-2"></i> {% trans "View Order Details" %}
+                        </a>
+                        <a href="{% url 'order_list' %}" class="btn btn-outline-primary">
+                            <i class="fas fa-list me-2"></i> {% trans "View All Orders" %}
+                        </a>
+                        <a href="{% url 'products:product_list' %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-shopping-basket me-2"></i> {% trans "Continue Shopping" %}
+                        </a>
+                    </div>
+                    
+                    <div class="mt-5">
+                        <h5>{% trans "What's Next?" %}</h5>
+                        <div class="row mt-3">
+                            <div class="col-md-4">
+                                <div class="p-3">
+                                    <i class="fas fa-cog fa-2x text-primary mb-2"></i>
+                                    <h6>{% trans "Order Processing" %}</h6>
+                                    <p class="small text-muted">{% trans "We'll prepare your items for shipping" %}</p>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="p-3">
+                                    <i class="fas fa-shipping-fast fa-2x text-primary mb-2"></i>
+                                    <h6>{% trans "Shipping" %}</h6>
+                                    <p class="small text-muted">{% trans "Your order will be shipped within 24 hours" %}</p>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="p-3">
+                                    <i class="fas fa-home fa-2x text-primary mb-2"></i>
+                                    <h6>{% trans "Delivery" %}</h6>
+                                    <p class="small text-muted">{% trans "Delivery in 1-2 business days in Kuwait" %}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

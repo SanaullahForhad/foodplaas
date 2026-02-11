@@ -1,144 +1,290 @@
-from django.db import models
-from django.utils.translation import gettext_lazy as _
-from django.contrib.auth import get_user_model
+# wallet/models.py
 import uuid
-
-User = get_user_model()
+from django.db import models
+from django.utils.translation import gettext as _
+from django.conf import settings
+from django.utils import timezone
 
 class Wallet(models.Model):
-    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='wallet')
-    
-    # Balance
-    balance = models.DecimalField(_('balance'), max_digits=12, decimal_places=3, default=0)
-    pending_balance = models.DecimalField(_('pending balance'), max_digits=12, decimal_places=3, default=0)
-    total_earned = models.DecimalField(_('total earned'), max_digits=12, decimal_places=3, default=0)
-    total_withdrawn = models.DecimalField(_('total withdrawn'), max_digits=12, decimal_places=3, default=0)
-    
-    # Wallet settings
-    is_active = models.BooleanField(_('active'), default=True)
-    min_withdrawal_limit = models.DecimalField(_('minimum withdrawal limit'), max_digits=10, decimal_places=3, default=20.000)
-    
-    # Timestamps
+    """User wallet for storing funds"""
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='wallet'
+    )
+    balance = models.DecimalField(
+        max_digits=10,
+        decimal_places=3,
+        default=0.000
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     
     class Meta:
-        verbose_name = _('wallet')
-        verbose_name_plural = _('wallets')
+        ordering = ['-created_at']
     
     def __str__(self):
-        return f"Wallet of {self.user.email}"
+        return f"{self.user.get_full_name()}'s Wallet - {self.balance} KD"
     
-    @property
-    def available_balance(self):
-        return self.balance - self.pending_balance
+    def deposit(self, amount, description=""):
+        """Deposit funds to wallet"""
+        if amount <= 0:
+            raise ValueError(_("Deposit amount must be positive"))
+        
+        self.balance += amount
+        self.save()
+        
+        # Create transaction record
+        Transaction.objects.create(
+            wallet=self,
+            amount=amount,
+            transaction_type='deposit',
+            description=description,
+            status='completed'
+        )
+        
+        return self.balance
     
-    @property
-    def can_withdraw(self):
-        return self.available_balance >= self.min_withdrawal_limit
+    def withdraw(self, amount, description=""):
+        """Withdraw funds from wallet"""
+        if amount <= 0:
+            raise ValueError(_("Withdrawal amount must be positive"))
+        
+        if amount > self.balance:
+            raise ValueError(_("Insufficient balance"))
+        
+        self.balance -= amount
+        self.save()
+        
+        # Create transaction record
+        Transaction.objects.create(
+            wallet=self,
+            amount=amount,
+            transaction_type='withdrawal',
+            description=description,
+            status='completed'
+        )
+        
+        return self.balance
+    
+    def can_withdraw(self, amount):
+        """Check if user can withdraw specified amount"""
+        return self.balance >= amount and amount > 0
+    
+    def get_transactions(self):
+        """Get all transactions for this wallet"""
+        return self.transactions.all().order_by('-created_at')
 
 class Transaction(models.Model):
-    class TransactionType(models.TextChoices):
-        DEPOSIT = 'DEPOSIT', _('Deposit')
-        WITHDRAWAL = 'WITHDRAWAL', _('Withdrawal')
-        COMMISSION = 'COMMISSION', _('Commission')
-        ORDER_PAYMENT = 'ORDER_PAYMENT', _('Order Payment')
-        REFUND = 'REFUND', _('Refund')
-        BONUS = 'BONUS', _('Bonus')
-        CORRECTION = 'CORRECTION', _('Correction')
+    """Wallet transaction record"""
+    TRANSACTION_TYPES = [
+        ('deposit', _('Deposit')),
+        ('withdrawal', _('Withdrawal')),
+        ('commission', _('Commission')),
+        ('refund', _('Refund')),
+        ('purchase', _('Purchase')),
+        ('transfer', _('Transfer')),
+    ]
     
-    class Status(models.TextChoices):
-        PENDING = 'PENDING', _('Pending')
-        COMPLETED = 'COMPLETED', _('Completed')
-        FAILED = 'FAILED', _('Failed')
-        CANCELLED = 'CANCELLED', _('Cancelled')
+    STATUS_CHOICES = [
+        ('pending', _('Pending')),
+        ('completed', _('Completed')),
+        ('failed', _('Failed')),
+        ('cancelled', _('Cancelled')),
+    ]
     
-    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    wallet = models.ForeignKey(Wallet, on_delete=models.CASCADE, related_name='transactions')
-    
-    # Transaction details
+    wallet = models.ForeignKey(
+        Wallet,
+        on_delete=models.CASCADE,
+        related_name='transactions'
+    )
     transaction_type = models.CharField(
-        _('transaction type'),
         max_length=20,
-        choices=TransactionType.choices
+        choices=TRANSACTION_TYPES
     )
-    amount = models.DecimalField(_('amount'), max_digits=12, decimal_places=3)
-    
-    # Status
+    amount = models.DecimalField(
+        max_digits=10,
+        decimal_places=3
+    )
+    description = models.TextField(blank=True)
     status = models.CharField(
-        _('status'),
         max_length=20,
-        choices=Status.choices,
-        default=Status.PENDING
+        choices=STATUS_CHOICES,
+        default='completed'
     )
-    
-    # References
-    reference_id = models.CharField(_('reference ID'), max_length=100, blank=True)
-    reference_model = models.CharField(_('reference model'), max_length=50, blank=True)
-    reference_model_id = models.UUIDField(_('reference model ID'), null=True, blank=True)
-    
-    # Payment details (READY FOR PAYMENT GATEWAY INTEGRATION)
-    payment_method = models.CharField(_('payment method'), max_length=50, blank=True)
-    payment_reference = models.CharField(_('payment reference'), max_length=100, blank=True)
-    
-    # Notes
-    description = models.TextField(_('description'), blank=True)
-    admin_note = models.TextField(_('admin note'), blank=True)
-    
-    # Timestamps
+    reference_id = models.CharField(max_length=100, blank=True)
+    metadata = models.JSONField(default=dict, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
-    completed_at = models.DateTimeField(_('completed at'), null=True, blank=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
     
     class Meta:
-        verbose_name = _('transaction')
-        verbose_name_plural = _('transactions')
         ordering = ['-created_at']
     
     def __str__(self):
-        return f"{self.get_transaction_type_display()}: {self.amount} ({self.status})"
+        return f"{self.transaction_type.title()} - {self.amount} KD"
+    
+    def mark_as_completed(self):
+        """Mark transaction as completed"""
+        self.status = 'completed'
+        self.completed_at = timezone.now()
+        self.save()
+    
+    def mark_as_failed(self, reason=""):
+        """Mark transaction as failed"""
+        self.status = 'failed'
+        self.description = f"{self.description} | Failed: {reason}"
+        self.save()
 
 class WithdrawalRequest(models.Model):
-    class Status(models.TextChoices):
-        PENDING = 'PENDING', _('Pending')
-        APPROVED = 'APPROVED', _('Approved')
-        PROCESSING = 'PROCESSING', _('Processing')
-        COMPLETED = 'COMPLETED', _('Completed')
-        REJECTED = 'REJECTED', _('Rejected')
-        CANCELLED = 'CANCELLED', _('Cancelled')
+    """Withdrawal request from wallet"""
+    STATUS_CHOICES = [
+        ('pending', _('Pending')),
+        ('approved', _('Approved')),
+        ('processing', _('Processing')),
+        ('completed', _('Completed')),
+        ('rejected', _('Rejected')),
+    ]
     
-    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    wallet = models.ForeignKey(Wallet, on_delete=models.CASCADE, related_name='withdrawal_requests')
+    PAYMENT_METHODS = [
+        ('bank_transfer', _('Bank Transfer')),
+        ('paypal', _('PayPal')),
+        ('vodafone_cash', _('Vodafone Cash')),
+        ('zain_cash', _('Zain Cash')),
+        ('ooredoo_money', _('Ooredoo Money')),
+    ]
     
-    # Withdrawal details
-    amount = models.DecimalField(_('amount'), max_digits=12, decimal_places=3)
-    requested_amount = models.DecimalField(_('requested amount'), max_digits=12, decimal_places=3)
-    
-    # Payment method (READY FOR PAYMENT GATEWAY INTEGRATION)
-    payment_method = models.CharField(_('payment method'), max_length=50)
-    payment_details = models.TextField(_('payment details'))
-    
-    # Status
-    status = models.CharField(
-        _('status'),
-        max_length=20,
-        choices=Status.choices,
-        default=Status.PENDING
+    wallet = models.ForeignKey(
+        Wallet,
+        on_delete=models.CASCADE,
+        related_name='withdrawal_requests'
     )
-    
-    # Admin
-    admin_note = models.TextField(_('admin note'), blank=True)
-    
-    # Timestamps
+    amount = models.DecimalField(
+        max_digits=10,
+        decimal_places=3
+    )
+    payment_method = models.CharField(
+        max_length=50,
+        choices=PAYMENT_METHODS,
+        default='bank_transfer'
+    )
+    account_details = models.TextField()
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default='pending'
+    )
+    transaction = models.OneToOneField(
+        Transaction,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='withdrawal_request'
+    )
+    admin_notes = models.TextField(blank=True)
+    rejection_reason = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
-    processed_at = models.DateTimeField(_('processed at'), null=True, blank=True)
+    processed_at = models.DateTimeField(null=True, blank=True)
     
     class Meta:
-        verbose_name = _('withdrawal request')
-        verbose_name_plural = _('withdrawal requests')
         ordering = ['-created_at']
     
     def __str__(self):
-        return f"Withdrawal Request #{self.id} - {self.amount}"
+        return f"Withdrawal Request: {self.wallet.user} - {self.amount} KD"
+    
+    def approve(self, admin_user):
+        """Approve withdrawal request"""
+        if self.status != 'pending':
+            raise ValueError(_("Only pending requests can be approved"))
+        
+        try:
+            # Create transaction
+            transaction = Transaction.objects.create(
+                wallet=self.wallet,
+                amount=self.amount,
+                transaction_type='withdrawal',
+                description=f"Withdrawal via {self.get_payment_method_display()}",
+                status='pending',
+                reference_id=f"WDR{self.id}"
+            )
+            
+            self.transaction = transaction
+            self.status = 'approved'
+            self.admin_notes = f"Approved by {admin_user.get_full_name()}"
+            self.save()
+            
+            return True
+        except Exception as e:
+            raise ValueError(_("Failed to approve withdrawal: %s") % str(e))
+    
+    def complete(self, transaction_id=""):
+        """Mark withdrawal as completed"""
+        if self.status != 'approved':
+            raise ValueError(_("Only approved requests can be completed"))
+        
+        if self.transaction:
+            self.transaction.mark_as_completed()
+        
+        self.status = 'completed'
+        self.processed_at = timezone.now()
+        if transaction_id:
+            self.transaction.reference_id = transaction_id
+            self.transaction.save()
+        self.save()
+        
+        # Deduct from wallet balance
+        self.wallet.withdraw(self.amount, f"Withdrawal completed: {self.get_payment_method_display()}")
+    
+    def reject(self, reason=""):
+        """Reject withdrawal request"""
+        if self.status != 'pending':
+            raise ValueError(_("Only pending requests can be rejected"))
+        
+        self.status = 'rejected'
+        self.rejection_reason = reason
+        self.processed_at = timezone.now()
+        self.save()
+    
+    def can_cancel(self):
+        """Check if withdrawal can be cancelled"""
+        return self.status == 'pending'
+    
+    def cancel(self):
+        """Cancel withdrawal request"""
+        if not self.can_cancel():
+            raise ValueError(_("Cannot cancel this withdrawal request"))
+        
+        self.status = 'cancelled'
+        self.processed_at = timezone.now()
+        self.save()
+
+class CommissionPayment(models.Model):
+    """Commission payment to affiliates"""
+    affiliate = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='commission_payments'
+    )
+    amount = models.DecimalField(
+        max_digits=10,
+        decimal_places=3
+    )
+    wallet = models.ForeignKey(
+        Wallet,
+        on_delete=models.CASCADE,
+        related_name='commission_payments'
+    )
+    transaction = models.OneToOneField(
+        Transaction,
+        on_delete=models.CASCADE,
+        related_name='commission_payment'
+    )
+    period_start = models.DateField()
+    period_end = models.DateField()
+    description = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    
+    class Meta:
+        ordering = ['-created_at']
+    
+    def __str__(self):
+        return f"Commission Payment: {self.affiliate} - {self.amount} KD"
