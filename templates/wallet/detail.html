@@ -1,0 +1,224 @@
+{% extends 'base.html' %}
+{% load static i18n mathfilters %}
+
+{% block title %}{% trans "My Wallet - Foodplaas" %}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row">
+        <!-- Sidebar -->
+        <div class="col-lg-3 mb-4">
+            <div class="card">
+                <div class="card-body text-center">
+                    <div class="mb-3">
+                        <i class="fas fa-wallet fa-4x text-primary"></i>
+                    </div>
+                    <h5>{{ user.get_full_name }}</h5>
+                    <p class="text-muted">{{ user.email }}</p>
+                    <span class="badge bg-primary">{{ user.get_role_display }}</span>
+                </div>
+                <div class="list-group list-group-flush">
+                    <a href="{% url 'wallet:wallet_detail' %}" class="list-group-item list-group-item-action active">
+                        <i class="fas fa-wallet me-2"></i> {% trans "My Wallet" %}
+                    </a>
+                    <a href="{% url 'wallet:transaction_list' %}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-history me-2"></i> {% trans "Transactions" %}
+                    </a>
+                    <a href="{% url 'wallet:withdraw_request' %}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-hand-holding-usd me-2"></i> {% trans "Withdraw" %}
+                    </a>
+                    <a href="{% url 'users:dashboard' %}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-tachometer-alt me-2"></i> {% trans "Dashboard" %}
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Main Content -->
+        <div class="col-lg-9">
+            <!-- Wallet Stats -->
+            <div class="row mb-4">
+                <div class="col-md-3">
+                    <div class="card text-white bg-primary">
+                        <div class="card-body text-center">
+                            <h5>{% trans "Balance" %}</h5>
+                            <h3>KD {{ wallet.balance|floatformat:3 }}</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card text-white bg-warning">
+                        <div class="card-body text-center">
+                            <h5>{% trans "Pending" %}</h5>
+                            <h3>KD {{ wallet.pending_balance|floatformat:3 }}</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card text-white bg-success">
+                        <div class="card-body text-center">
+                            <h5>{% trans "Total Earned" %}</h5>
+                            <h3>KD {{ wallet.total_earned|floatformat:3 }}</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card text-white bg-info">
+                        <div class="card-body text-center">
+                            <h5>{% trans "Withdrawn" %}</h5>
+                            <h3>KD {{ wallet.total_withdrawn|floatformat:3 }}</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Available Balance Card -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-md-6">
+                            <h4>{% trans "Available for Withdrawal" %}</h4>
+                            <p class="text-muted">{% trans "Minimum withdrawal: KD" %} {{ wallet.min_withdrawal_limit|floatformat:3 }}</p>
+                        </div>
+                        <div class="col-md-3">
+                            <h2 class="text-success">KD {{ wallet.available_balance|floatformat:3 }}</h2>
+                        </div>
+                        <div class="col-md-3 text-end">
+                            {% if wallet.can_withdraw %}
+                            <a href="{% url 'wallet:withdraw_request' %}" class="btn btn-primary">
+                                <i class="fas fa-hand-holding-usd me-2"></i> {% trans "Withdraw Now" %}
+                            </a>
+                            {% else %}
+                            <button class="btn btn-secondary" disabled>
+                                <i class="fas fa-ban me-2"></i> {% trans "Cannot Withdraw" %}
+                            </button>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Recent Transactions -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-history me-2"></i>{% trans "Recent Transactions" %}</h5>
+                </div>
+                <div class="card-body">
+                    {% if recent_transactions %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>{% trans "Date" %}</th>
+                                    <th>{% trans "Type" %}</th>
+                                    <th>{% trans "Description" %}</th>
+                                    <th>{% trans "Amount" %}</th>
+                                    <th>{% trans "Status" %}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for transaction in recent_transactions %}
+                                <tr>
+                                    <td>{{ transaction.created_at|date:"Y-m-d H:i" }}</td>
+                                    <td>
+                                        <span class="badge 
+                                            {% if transaction.transaction_type == 'DEPOSIT' %}bg-success
+                                            {% elif transaction.transaction_type == 'WITHDRAWAL' %}bg-danger
+                                            {% elif transaction.transaction_type == 'COMMISSION' %}bg-info
+                                            {% elif transaction.transaction_type == 'ORDER_PAYMENT' %}bg-primary
+                                            {% else %}bg-secondary{% endif %}">
+                                            {{ transaction.get_transaction_type_display }}
+                                        </span>
+                                    </td>
+                                    <td>{{ transaction.description|truncatechars:50 }}</td>
+                                    <td class="{% if transaction.amount > 0 %}text-success{% else %}text-danger{% endif %}">
+                                        {% if transaction.amount > 0 %}+{% endif %}KD {{ transaction.amount|floatformat:3 }}
+                                    </td>
+                                    <td>
+                                        <span class="badge 
+                                            {% if transaction.status == 'COMPLETED' %}bg-success
+                                            {% elif transaction.status == 'PENDING' %}bg-warning text-dark
+                                            {% else %}bg-danger{% endif %}">
+                                            {{ transaction.get_status_display }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="5" class="text-center py-4">
+                                        <i class="fas fa-exchange-alt fa-3x text-muted mb-3"></i>
+                                        <h5>{% trans "No transactions yet" %}</h5>
+                                        <p class="text-muted">{% trans "Your transactions will appear here" %}</p>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% if recent_transactions %}
+                    <div class="text-end mt-3">
+                        <a href="{% url 'wallet:transactions' %}" class="btn btn-outline-primary">
+                            {% trans "View All Transactions" %} <i class="fas fa-arrow-right ms-2"></i>
+                        </a>
+                    </div>
+                    {% endif %}
+                    {% else %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-exchange-alt fa-3x text-muted mb-3"></i>
+                        <h5>{% trans "No transactions yet" %}</h5>
+                        <p class="text-muted">{% trans "Your transactions will appear here" %}</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Withdrawal History -->
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-hand-holding-usd me-2"></i>{% trans "Recent Withdrawals" %}</h5>
+                </div>
+                <div class="card-body">
+                    {% if withdrawals %}
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>{% trans "Date" %}</th>
+                                    <th>{% trans "Amount" %}</th>
+                                    <th>{% trans "Method" %}</th>
+                                    <th>{% trans "Status" %}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for withdrawal in withdrawals|slice:":5" %}
+                                <tr>
+                                    <td>{{ withdrawal.created_at|date:"Y-m-d" }}</td>
+                                    <td>KD {{ withdrawal.amount|floatformat:3 }}</td>
+                                    <td>{{ withdrawal.get_payment_method_display }}</td>
+                                    <td>
+                                        <span class="badge 
+                                            {% if withdrawal.status == 'PAID' %}bg-success
+                                            {% elif withdrawal.status == 'PENDING' %}bg-warning text-dark
+                                            {% elif withdrawal.status == 'REJECTED' %}bg-danger
+                                            {% else %}bg-info{% endif %}">
+                                            {{ withdrawal.get_status_display }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="4" class="text-center">{% trans "No withdrawals yet" %}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <p class="text-center text-muted mb-0">{% trans "No withdrawal requests yet" %}</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

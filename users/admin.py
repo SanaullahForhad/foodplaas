@@ -13,10 +13,11 @@ class UserAdmin(BaseUserAdmin):
     list_filter = ('role', 'is_staff', 'is_active', 'is_verified')
     search_fields = ('email', 'first_name', 'last_name', 'phone')
     ordering = ('-date_joined',)
-    
+
     # Add Bulk Actions
     actions = ['approve_vendors', 'reject_vendors']
 
+    # 🔥 FIXED: Removed 'last_login' from fieldsets since it's non-editable
     fieldsets = (
         (None, {'fields': ('email', 'password')}),
         (_('Personal Info'), {'fields': ('first_name', 'last_name', 'phone')}),
@@ -24,8 +25,11 @@ class UserAdmin(BaseUserAdmin):
         (_('Vendor Info'), {'fields': ('company_name', 'company_registration', 'tax_number')}),
         (_('Affiliate Info'), {'fields': ('affiliate_code', 'referral_code')}),
         (_('Permissions'), {'fields': ('groups', 'user_permissions')}),
-        (_('Important dates'), {'fields': ('last_login', 'date_joined')}),
+        (_('Important dates'), {'fields': ('date_joined',)}),  # Removed 'last_login'
     )
+
+    # 🔥 ADDED: Make date_joined readonly
+    readonly_fields = ('date_joined',)
 
     add_fieldsets = (
         (None, {

@@ -1,0 +1,119 @@
+{% extends 'base.html' %}
+{% load static i18n %}
+
+{% block title %}{% trans "My Commissions - Foodplaas" %}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row">
+        <!-- Sidebar -->
+        <div class="col-lg-3 mb-4">
+            <div class="card">
+                <div class="card-body text-center">
+                    <i class="fas fa-hand-holding-usd fa-4x text-primary mb-3"></i>
+                    <h5>{{ user.get_full_name }}</h5>
+                    <p class="text-muted">{{ user.email }}</p>
+                </div>
+                <div class="list-group list-group-flush">
+                    <a href="{% url 'affiliates:dashboard' %}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-tachometer-alt me-2"></i> {% trans "Dashboard" %}
+                    </a>
+                    <a href="{% url 'affiliates:referral_list' %}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-users me-2"></i> {% trans "Referrals" %}
+                    </a>
+                    <a href="{% url 'affiliates:commission_list' %}" class="list-group-item list-group-item-action active">
+                        <i class="fas fa-coins me-2"></i> {% trans "Commissions" %}
+                    </a>
+                    <a href="{% url 'affiliates:withdraw' %}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-hand-holding-usd me-2"></i> {% trans "Withdraw" %}
+                    </a>
+                    <a href="{% url 'affiliates:withdrawal_list' %}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-history me-2"></i> {% trans "Withdrawal History" %}
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Main Content -->
+        <div class="col-lg-9">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0"><i class="fas fa-coins me-2"></i>{% trans "Commission History" %}</h4>
+                </div>
+                <div class="card-body">
+                    <!-- Filter -->
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <select class="form-select" id="status-filter" onchange="window.location.href=this.value">
+                                <option value="{% url 'affiliates:commission_list' %}" {% if not status_filter %}selected{% endif %}>
+                                    {% trans "All Commissions" %}
+                                </option>
+                                <option value="?status=PENDING" {% if status_filter == 'PENDING' %}selected{% endif %}>
+                                    {% trans "Pending" %}
+                                </option>
+                                <option value="?status=EARNED" {% if status_filter == 'EARNED' %}selected{% endif %}>
+                                    {% trans "Earned" %}
+                                </option>
+                                <option value="?status=PAID" {% if status_filter == 'PAID' %}selected{% endif %}>
+                                    {% trans "Paid" %}
+                                </option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <!-- Commissions Table -->
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover">
+                            <thead>
+                                <tr>
+                                    <th>{% trans "Date" %}</th>
+                                    <th>{% trans "Order" %}</th>
+                                    <th>{% trans "Rate" %}</th>
+                                    <th>{% trans "Order Amount" %}</th>
+                                    <th>{% trans "Commission" %}</th>
+                                    <th>{% trans "Status" %}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for commission in commissions %}
+                                <tr>
+                                    <td>{{ commission.created_at|date:"Y-m-d" }}</td>
+                                    <td>
+                                        <a href="{% url 'order_detail' commission.order.id %}">
+                                            #{{ commission.order.order_number|default:commission.order.id|slice:":8" }}
+                                        </a>
+                                    </td>
+                                    <td>{{ commission.commission_rate }}%</td>
+                                    <td>KD {{ commission.order_amount|floatformat:3 }}</td>
+                                    <td class="fw-bold text-success">KD {{ commission.commission_amount|floatformat:3 }}</td>
+                                    <td>
+                                        <span class="badge 
+                                            {% if commission.status == 'PAID' %}bg-success
+                                            {% elif commission.status == 'EARNED' %}bg-info
+                                            {% elif commission.status == 'PENDING' %}bg-warning text-dark
+                                            {% else %}bg-secondary{% endif %}">
+                                            {{ commission.get_status_display }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="6" class="text-center py-5">
+                                        <i class="fas fa-coins fa-4x text-muted mb-3"></i>
+                                        <h5>{% trans "No commissions yet" %}</h5>
+                                        <p class="text-muted">{% trans "Start referring customers to earn commissions" %}</p>
+                                        <a href="{% url 'product_list' %}" class="btn btn-primary">
+                                            <i class="fas fa-share-alt me-2"></i> {% trans "Get Referral Link" %}
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,44 @@
+<!-- templates/users/deactivate_confirm.html -->
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block title %}{% trans "Deactivate Account" %} | Foodplaas{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow">
+                <div class="card-header bg-danger text-white">
+                    <h4 class="mb-0">{% trans "Deactivate Account" %}</h4>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        {% trans "Warning: This action cannot be undone. Your account will be deactivated and you will not be able to log in again." %}
+                    </div>
+                    
+                    <p class="mb-3">{% trans "Please enter your password to confirm account deactivation:" %}</p>
+                    
+                    <form method="post" action="{% url 'users:deactivate_account' %}">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label for="password" class="form-label">{% trans "Password" %}</label>
+                            <input type="password" class="form-control" id="password" name="password" required>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between">
+                            <a href="{% url 'users:edit_profile' %}" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left me-2"></i>{% trans "Cancel" %}
+                            </a>
+                            <button type="submit" class="btn btn-danger">
+                                <i class="fas fa-user-slash me-2"></i>{% trans "Deactivate Account" %}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

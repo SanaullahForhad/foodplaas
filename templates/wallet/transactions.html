@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+{% load static i18n mathfilters %}
+
+{% block title %}{% trans "Transactions - Foodplaas" %}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row">
+        <div class="col-lg-3 mb-4">
+            <div class="card">
+                <div class="card-body text-center">
+                    <i class="fas fa-wallet fa-4x text-primary mb-3"></i>
+                    <h5>{{ user.get_full_name }}</h5>
+                </div>
+                <div class="list-group list-group-flush">
+                    <!-- এই লাইনটি পরিবর্তন করুন: dashboard → wallet_detail -->
+                    <a href="{% url 'wallet:wallet_detail' %}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-wallet me-2"></i> {% trans "Wallet" %}
+                    </a>
+                    <!-- এই লাইনটি পরিবর্তন করুন: transaction_history → transaction_list -->
+                    <a href="{% url 'wallet:transaction_list' %}" class="list-group-item list-group-item-action active">
+                        <i class="fas fa-history me-2"></i> {% trans "All Transactions" %}
+                    </a>
+                    <!-- এই লাইনটি ঠিক আছে (withdraw_request) -->
+                    <a href="{% url 'wallet:withdraw_request' %}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-hand-holding-usd me-2"></i> {% trans "Withdraw" %}
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-9">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0"><i class="fas fa-history me-2"></i>{% trans "Transaction History" %}</h4>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>{% trans "Date" %}</th>
+                                    <th>{% trans "Type" %}</th>
+                                    <th>{% trans "Description" %}</th>
+                                    <th>{% trans "Reference" %}</th>
+                                    <th>{% trans "Amount" %}</th>
+                                    <th>{% trans "Status" %}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for transaction in transactions %}
+                                <tr>
+                                    <td>{{ transaction.created_at|date:"Y-m-d H:i" }}</td>
+                                    <td>
+                                        <span class="badge 
+                                            {% if transaction.transaction_type == 'DEPOSIT' %}bg-success
+                                            {% elif transaction.transaction_type == 'WITHDRAWAL' %}bg-danger
+                                            {% elif transaction.transaction_type == 'COMMISSION' %}bg-info
+                                            {% elif transaction.transaction_type == 'ORDER_PAYMENT' %}bg-primary
+                                            {% else %}bg-secondary{% endif %}">
+                                            {{ transaction.get_transaction_type_display }}
+                                        </span>
+                                    </td>
+                                    <td>{{ transaction.description|default:"-" }}</td>
+                                    <td>{{ transaction.reference_id|truncatechars:12|default:"-" }}</td>
+                                    <td class="{% if transaction.amount > 0 %}text-success{% else %}text-danger{% endif %} fw-bold">
+                                        {% if transaction.amount > 0 %}+{% endif %}KD {{ transaction.amount|floatformat:3 }}
+                                    </td>
+                                    <td>
+                                        <span class="badge 
+                                            {% if transaction.status == 'COMPLETED' %}bg-success
+                                            {% elif transaction.status == 'PENDING' %}bg-warning text-dark
+                                            {% elif transaction.status == 'FAILED' %}bg-danger
+                                            {% else %}bg-secondary{% endif %}">
+                                            {{ transaction.get_status_display }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="6" class="text-center py-5">
+                                        <i class="fas fa-exchange-alt fa-4x text-muted mb-3"></i>
+                                        <h5>{% trans "No transactions found" %}</h5>
+                                        <p class="text-muted">{% trans "Your transaction history will appear here" %}</p>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

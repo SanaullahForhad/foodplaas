@@ -1,0 +1,71 @@
+<!-- templates/wallet/withdraw.html -->
+{% extends 'base.html' %}
+{% load static i18n %}
+
+{% block title %}{% trans "Withdraw Funds" %} | Foodplaas{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h4 class="mb-0"><i class="fas fa-hand-holding-usd me-2"></i> {% trans "Withdraw Funds" %}</h4>
+                </div>
+                <div class="card-body">
+                    {% if messages %}
+                    <div class="messages">
+                        {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                    
+                    <div class="alert alert-info">
+                        <div class="d-flex justify-content-between">
+                            <span>{% trans "Available Balance" %}:</span>
+                            <strong class="fs-4">{{ wallet.balance|floatformat:3 }} KD</strong>
+                        </div>
+                    </div>
+                    
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">{% trans "Amount to Withdraw (KD)" %}</label>
+                            <input type="number" name="amount" class="form-control form-control-lg" 
+                                   step="0.001" min="1" max="{{ wallet.balance }}" required>
+                            <small class="text-muted">{% trans "Minimum withdrawal: 10.000 KD" %}</small>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">{% trans "Bank Account Details" %}</label>
+                            <textarea name="bank_details" class="form-control" rows="4" required
+                                      placeholder="{% trans 'Account Name - IBAN - Bank Name' %}"></textarea>
+                        </div>
+                        
+                        <div class="mb-3 form-check">
+                            <input type="checkbox" class="form-check-input" id="confirm" required>
+                            <label class="form-check-label" for="confirm">
+                                {% trans "I confirm that the above bank details are correct" %}
+                            </label>
+                        </div>
+                        
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-success btn-lg">
+                                <i class="fas fa-paper-plane me-2"></i> {% trans "Submit Withdrawal Request" %}
+                            </button>
+                            <a href="{% url 'users:vendor_dashboard' %}" class="btn btn-outline-secondary">
+                                <i class="fas fa-arrow-left me-1"></i> {% trans "Back to Dashboard" %}
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

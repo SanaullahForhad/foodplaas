@@ -1,943 +1,205 @@
 <!-- templates/products/product_detail.html -->
 {% extends 'base.html' %}
 {% load static i18n %}
+{% load custom_filters %}  <!-- ✅ এই লাইন যোগ করুন -->
 
 {% block title %}{{ product.name }} | Foodplaas{% endblock %}
 
-{% block extra_css %}
-<style>
-.product-image {
-    max-height: 500px;
-    object-fit: contain;
-}
-
-.image-thumbnail {
-    width: 80px;
-    height: 80px;
-    object-fit: cover;
-    cursor: pointer;
-    border: 2px solid transparent;
-    transition: all 0.3s ease;
-}
-
-.image-thumbnail:hover,
-.image-thumbnail.active {
-    border-color: #1A5D1A;
-}
-
-.quantity-input {
-    width: 70px;
-    text-align: center;
-}
-
-.product-price {
-    font-size: 1.8rem;
-    font-weight: bold;
-}
-
-.stock-badge {
-    font-size: 0.9rem;
-    padding: 5px 12px;
-}
-
-.rating-stars {
-    color: #ffc107;
-    font-size: 1.2rem;
-}
-
-.review-card {
-    border-left: 4px solid #1A5D1A;
-}
-
-.feature-icon {
-    color: #1A5D1A;
-    font-size: 1.5rem;
-}
-
-.share-btn {
-    width: 40px;
-    height: 40px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-}
-</style>
-{% endblock %}
-
 {% block content %}
-<div class="container py-5">
-    <!-- Breadcrumb -->
-    <nav aria-label="breadcrumb">
-        <ol class="breadcrumb">
-            <li class="breadcrumb-item"><a href="{% url 'home' %}">{% trans "Home" %}</a></li>
-            <li class="breadcrumb-item"><a href="{% url 'products:product_list' %}">{% trans "Products" %}</a></li>
-            <li class="breadcrumb-item"><a href="{% url 'products:category_products' category_slug=product.category.slug %}">{{ product.category.name }}</a></li>
-            <li class="breadcrumb-item active">{{ product.name|truncatechars:30 }}</li>
-        </ol>
-    </nav>
-
-    <!-- Product Detail -->
+<div class="container py-4">
     <div class="row">
-        <!-- Product Images -->
-        <div class="col-lg-6 mb-4">
-            <div class="card border-0 shadow-sm">
-                <div class="card-body p-3">
-                    <!-- Main Image -->
-                    <div class="text-center mb-3">
-                        <img id="main-product-image" src="{% if product.image %}{{ product.image.url }}{% else %}{% static 'images/no-image.png' %}{% endif %}" 
-                             alt="{{ product.name }}" class="img-fluid product-image rounded">
-                    </div>
-                    
-                    <!-- Image Thumbnails -->
-                    {% if product.images.all %}
-                    <div class="d-flex flex-wrap gap-2 justify-content-center">
-                        {% for image in product.images.all %}
-                        <img src="{{ image.image.url }}" alt="{{ product.name }}" 
-                             class="img-thumbnail image-thumbnail {% if forloop.first %}active{% endif %}"
-                             onclick="changeMainImage(this.src)">
-                        {% endfor %}
-                    </div>
-                    {% endif %}
-                    
-                    <!-- Share Buttons -->
-                    <div class="mt-4 text-center">
-                        <small class="text-muted d-block mb-2">{% trans "Share this product" %}:</small>
-                        <div class="d-flex justify-content-center gap-2">
-                            <button class="btn btn-outline-primary share-btn rounded-circle" onclick="shareProduct('facebook')">
-                                <i class="fab fa-facebook-f"></i>
-                            </button>
-                            <button class="btn btn-outline-info share-btn rounded-circle" onclick="shareProduct('twitter')">
-                                <i class="fab fa-twitter"></i>
-                            </button>
-                            <button class="btn btn-outline-success share-btn rounded-circle" onclick="shareProduct('whatsapp')">
-                                <i class="fab fa-whatsapp"></i>
-                            </button>
-                            <button class="btn btn-outline-secondary share-btn rounded-circle" onclick="copyProductLink()">
-                                <i class="fas fa-link"></i>
-                            </button>
-                        </div>
-                    </div>
+        <div class="col-md-6">
+            <!-- Product Image -->
+            <div class="card mb-4">
+                {% if product.image %}
+                <img src="{{ product.image.url }}" class="card-img-top" alt="{{ product.name }}" style="max-height: 400px; object-fit: contain;">
+                {% else %}
+                <div class="bg-light d-flex align-items-center justify-content-center" style="height: 400px;">
+                    <i class="fas fa-image fa-4x text-muted"></i>
                 </div>
+                {% endif %}
             </div>
-        </div>
-        
-        <!-- Product Info -->
-        <div class="col-lg-6">
-            <div class="card border-0 shadow-sm">
-                <div class="card-body">
-                    <!-- Product Title and Vendor -->
-                    <h1 class="h3 fw-bold mb-2">{{ product.name }}</h1>
-                    <div class="d-flex align-items-center mb-3">
-                        <span class="badge bg-success me-2">{{ product.category.name }}</span>
-                        <small class="text-muted">
-                            {% trans "Sold by" %}: 
-                            <a href="#" class="text-decoration-none">{{ product.vendor.company_name|default:product.vendor.get_full_name }}</a>
-                        </small>
-                    </div>
-                    
-                    <!-- Rating -->
-                    <div class="d-flex align-items-center mb-3">
-                        <div class="rating-stars me-2">
-                            {% with avg_rating=product.get_average_rating %}
-                                {% for i in "12345" %}
-                                    {% if forloop.counter <= avg_rating %}
-                                    <i class="fas fa-star"></i>
-                                    {% elif forloop.counter <= avg_rating|add:"0.5" %}
-                                    <i class="fas fa-star-half-alt"></i>
-                                    {% else %}
-                                    <i class="far fa-star"></i>
-                                    {% endif %}
-                                {% endfor %}
-                            {% endwith %}
-                        </div>
-                        <span class="text-muted me-2">{{ product.get_average_rating|floatformat:1 }}/5</span>
-                        <span class="text-muted">({{ product.reviews.count }} {% trans "reviews" %})</span>
-                    </div>
-                    
-                    <!-- Price -->
-                    <div class="mb-4">
-                        <span class="product-price text-success">
-                            {{ product.price|floatformat:3 }} {% trans "KD" %}
-                        </span>
-                        {% if product.unit %}
-                        <small class="text-muted">/ {{ product.unit }}</small>
-                        {% endif %}
-                        
-                        {% if product.compare_price %}
-                        <div class="mt-1">
-                            <del class="text-muted">{{ product.compare_price|floatformat:3 }} {% trans "KD" %}</del>
-                            <span class="badge bg-danger ms-2">
-                                {{ product.get_discount_percentage }}% {% trans "OFF" %}
-                            </span>
-                        </div>
-                        {% endif %}
-                    </div>
-                    
-                    <!-- Stock Status -->
-                    <div class="mb-4">
-                        {% if product.stock_quantity > 10 %}
-                        <span class="badge bg-success stock-badge">
-                            <i class="fas fa-check-circle me-1"></i> {% trans "In Stock" %}
-                        </span>
-                        <small class="text-muted ms-2">{% trans "Available:" %} {{ product.stock_quantity }} {% trans "units" %}</small>
-                        {% elif product.stock_quantity > 0 %}
-                        <span class="badge bg-warning stock-badge">
-                            <i class="fas fa-exclamation-triangle me-1"></i> {% trans "Low Stock" %}
-                        </span>
-                        <small class="text-muted ms-2">{% trans "Only" %} {{ product.stock_quantity }} {% trans "left" %}</small>
-                        {% else %}
-                        <span class="badge bg-danger stock-badge">
-                            <i class="fas fa-times-circle me-1"></i> {% trans "Out of Stock" %}
-                        </span>
-                        {% endif %}
-                    </div>
-                    
-                    <!-- Product Features -->
-                    <div class="mb-4">
-                        <div class="row">
-                            {% if product.is_featured %}
-                            <div class="col-6 mb-2">
-                                <i class="fas fa-star feature-icon me-2"></i>
-                                <small>{% trans "Featured Product" %}</small>
-                            </div>
-                            {% endif %}
-                            {% if product.is_best_seller %}
-                            <div class="col-6 mb-2">
-                                <i class="fas fa-fire feature-icon me-2"></i>
-                                <small>{% trans "Best Seller" %}</small>
-                            </div>
-                            {% endif %}
-                            {% if product.is_new_arrival %}
-                            <div class="col-6 mb-2">
-                                <i class="fas fa-certificate feature-icon me-2"></i>
-                                <small>{% trans "New Arrival" %}</small>
-                            </div>
-                            {% endif %}
-                            {% if product.is_organic %}
-                            <div class="col-6 mb-2">
-                                <i class="fas fa-leaf feature-icon me-2"></i>
-                                <small>{% trans "Organic" %}</small>
-                            </div>
-                            {% endif %}
-                        </div>
-                    </div>
-                    
-                    <!-- Description -->
-                    <div class="mb-4">
-                        <h5 class="mb-2">{% trans "Description" %}</h5>
-                        <p class="text-muted">{{ product.description|linebreaks }}</p>
-                        
-                        {% if product.specifications %}
-                        <div class="mt-3">
-                            <h6 class="mb-2">{% trans "Specifications" %}</h6>
-                            <div class="text-muted small">
-                                {{ product.specifications|linebreaks }}
-                            </div>
-                        </div>
-                        {% endif %}
-                    </div>
-                    
-                    <!-- Add to Cart Form -->
-                    {% if product.stock_quantity > 0 %}
-                    <form id="add-to-cart-form" class="mb-4">
-                        {% csrf_token %}
-                        <div class="row g-3 align-items-center">
-                            <div class="col-auto">
-                                <label for="quantity" class="col-form-label">{% trans "Quantity" %}:</label>
-                            </div>
-                            <div class="col-auto">
-                                <div class="input-group">
-                                    <button type="button" class="btn btn-outline-secondary" onclick="decreaseQuantity()">-</button>
-                                    <input type="number" id="quantity" name="quantity" value="1" min="1" 
-                                           max="{{ product.stock_quantity }}" class="form-control text-center quantity-input">
-                                    <button type="button" class="btn btn-outline-secondary" onclick="increaseQuantity()">+</button>
-                                </div>
-                            </div>
-                            <div class="col-auto">
-                                <button type="button" class="btn btn-success btn-lg" onclick="addToCart()">
-                                    <i class="fas fa-cart-plus me-2"></i> {% trans "Add to Cart" %}
-                                </button>
-                            </div>
-                            <div class="col-auto">
-                                <button type="button" class="btn btn-outline-danger btn-lg" id="wishlist-btn" onclick="toggleWishlist()">
-                                    <i class="far fa-heart"></i>
-                                </button>
-                            </div>
-                        </div>
-                    </form>
-                    {% else %}
-                    <div class="alert alert-warning mb-4">
-                        <i class="fas fa-exclamation-triangle me-2"></i>
-                        {% trans "This product is currently out of stock." %}
-                    </div>
-                    {% endif %}
-                    
-                    <!-- Product Meta -->
-                    <div class="border-top pt-3">
-                        <div class="row small text-muted">
-                            <div class="col-md-6 mb-2">
-                                <i class="fas fa-barcode me-2"></i>
-                                <strong>{% trans "SKU" %}:</strong> {{ product.sku }}
-                            </div>
-                            <div class="col-md-6 mb-2">
-                                <i class="fas fa-box me-2"></i>
-                                <strong>{% trans "Weight" %}:</strong> {{ product.weight|default:"N/A" }}
-                            </div>
-                            <div class="col-md-6 mb-2">
-                                <i class="fas fa-cube me-2"></i>
-                                <strong>{% trans "Dimensions" %}:</strong> {{ product.dimensions|default:"N/A" }}
-                            </div>
-                            <div class="col-md-6 mb-2">
-                                <i class="fas fa-tag me-2"></i>
-                                <strong>{% trans "Brand" %}:</strong> {{ product.brand|default:"Generic" }}
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-    
-    <!-- Product Tabs -->
-    <div class="row mt-4">
-        <div class="col-12">
-            <ul class="nav nav-tabs" id="productTab" role="tablist">
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link active" id="reviews-tab" data-bs-toggle="tab" 
-                            data-bs-target="#reviews" type="button" role="tab">
-                        <i class="fas fa-star me-2"></i> {% trans "Reviews" %} ({{ product.reviews.count }})
-                    </button>
-                </li>
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="specifications-tab" data-bs-toggle="tab" 
-                            data-bs-target="#specifications" type="button" role="tab">
-                        <i class="fas fa-list-alt me-2"></i> {% trans "Full Specifications" %}
-                    </button>
-                </li>
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="shipping-tab" data-bs-toggle="tab" 
-                            data-bs-target="#shipping" type="button" role="tab">
-                        <i class="fas fa-shipping-fast me-2"></i> {% trans "Shipping & Returns" %}
-                    </button>
-                </li>
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="vendor-tab" data-bs-toggle="tab" 
-                            data-bs-target="#vendor" type="button" role="tab">
-                        <i class="fas fa-store me-2"></i> {% trans "Vendor Info" %}
-                    </button>
-                </li>
-            </ul>
             
-            <div class="tab-content card border-top-0 rounded-0 rounded-bottom" id="productTabContent">
-                <!-- Reviews Tab -->
-                <div class="tab-pane fade show active p-4" id="reviews" role="tabpanel">
-                    <div class="row">
-                        <div class="col-lg-4 mb-4">
-                            <!-- Overall Rating -->
-                            <div class="card border-0 bg-light">
-                                <div class="card-body text-center">
-                                    <h3 class="text-success">{{ product.get_average_rating|floatformat:1 }}</h3>
-                                    <div class="rating-stars mb-2">
-                                        {% for i in "12345" %}
-                                            {% if forloop.counter <= product.get_average_rating %}
-                                            <i class="fas fa-star"></i>
-                                            {% elif forloop.counter <= product.get_average_rating|add:"0.5" %}
-                                            <i class="fas fa-star-half-alt"></i>
-                                            {% else %}
-                                            <i class="far fa-star"></i>
-                                            {% endif %}
-                                        {% endfor %}
-                                    </div>
-                                    <p class="text-muted mb-0">{% trans "Based on" %} {{ product.reviews.count }} {% trans "reviews" %}</p>
-                                </div>
-                            </div>
-                            
-                            <!-- Review Statistics -->
-                            <div class="mt-4">
-                                {% for i in "54321" %}
-                                <div class="d-flex align-items-center mb-2">
-                                    <small class="me-2">{{ i }} {% trans "star" %}</small>
-                                    <div class="progress flex-grow-1" style="height: 8px;">
-                                        {% with count=product.get_rating_count|get_item:i %}
-                                        <div class="progress-bar bg-warning" 
-                                             style="width: {% widthratio count product.reviews.count 100 %}%"></div>
-                                        {% endwith %}
-                                    </div>
-                                    <small class="ms-2">
-                                        {% with count=product.get_rating_count|get_item:i %}
-                                        {{ count }}
-                                        {% endwith %}
-                                    </small>
-                                </div>
-                                {% endfor %}
-                            </div>
-                            
-                            <!-- Write Review Button -->
-                            {% if user.is_authenticated %}
-                            <button class="btn btn-success w-100 mt-4" data-bs-toggle="modal" data-bs-target="#reviewModal">
-                                <i class="fas fa-edit me-2"></i> {% trans "Write a Review" %}
-                            </button>
-                            {% else %}
-                            <a href="{% url 'users:login' %}?next={{ request.path }}" class="btn btn-outline-success w-100 mt-4">
-                                <i class="fas fa-sign-in-alt me-2"></i> {% trans "Login to Review" %}
-                            </a>
-                            {% endif %}
-                        </div>
-                        
-                        <div class="col-lg-8">
-                            <!-- Reviews List -->
-                            {% if product.reviews.all %}
-                                {% for review in product.reviews.all %}
-                                <div class="card mb-3 review-card">
-                                    <div class="card-body">
-                                        <div class="d-flex justify-content-between align-items-start mb-2">
-                                            <div>
-                                                <h6 class="mb-1">{{ review.user.get_full_name|default:review.user.email }}</h6>
-                                                <div class="rating-stars small">
-                                                    {% for i in "12345" %}
-                                                        {% if forloop.counter <= review.rating %}
-                                                        <i class="fas fa-star"></i>
-                                                        {% else %}
-                                                        <i class="far fa-star"></i>
-                                                        {% endif %}
-                                                    {% endfor %}
-                                                </div>
-                                            </div>
-                                            <small class="text-muted">{{ review.created_at|date:"M d, Y" }}</small>
-                                        </div>
-                                        <h6 class="text-dark mb-2">{{ review.title }}</h6>
-                                        <p class="text-muted mb-0">{{ review.comment }}</p>
-                                    </div>
-                                </div>
-                                {% endfor %}
-                            {% else %}
-                                <div class="text-center py-5">
-                                    <i class="fas fa-comment-slash fa-3x text-muted mb-3"></i>
-                                    <h5 class="text-muted">{% trans "No Reviews Yet" %}</h5>
-                                    <p class="text-muted">{% trans "Be the first to review this product!" %}</p>
-                                </div>
-                            {% endif %}
-                        </div>
-                    </div>
-                </div>
-                
-                <!-- Specifications Tab -->
-                <div class="tab-pane fade p-4" id="specifications" role="tabpanel">
-                    <div class="row">
-                        <div class="col-md-6">
-                            <table class="table table-borderless">
-                                <tbody>
-                                    <tr>
-                                        <th width="40%">{% trans "SKU" %}</th>
-                                        <td>{{ product.sku }}</td>
-                                    </tr>
-                                    <tr>
-                                        <th>{% trans "Category" %}</th>
-                                        <td>{{ product.category.name }}</td>
-                                    </tr>
-                                    <tr>
-                                        <th>{% trans "Brand" %}</th>
-                                        <td>{{ product.brand|default:"Generic" }}</td>
-                                    </tr>
-                                    <tr>
-                                        <th>{% trans "Weight" %}</th>
-                                        <td>{{ product.weight|default:"N/A" }}</td>
-                                    </tr>
-                                    <tr>
-                                        <th>{% trans "Dimensions" %}</th>
-                                        <td>{{ product.dimensions|default:"N/A" }}</td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                        <div class="col-md-6">
-                            <table class="table table-borderless">
-                                <tbody>
-                                    <tr>
-                                        <th width="40%">{% trans "Unit" %}</th>
-                                        <td>{{ product.unit|default:"Piece" }}</td>
-                                    </tr>
-                                    <tr>
-                                        <th>{% trans "Minimum Order" %}</th>
-                                        <td>{{ product.min_order_quantity|default:1 }}</td>
-                                    </tr>
-                                    <tr>
-                                        <th>{% trans "Stock Status" %}</th>
-                                        <td>
-                                            {% if product.stock_quantity > 10 %}
-                                            <span class="text-success">{% trans "In Stock" %}</span>
-                                            {% elif product.stock_quantity > 0 %}
-                                            <span class="text-warning">{% trans "Low Stock" %}</span>
-                                            {% else %}
-                                            <span class="text-danger">{% trans "Out of Stock" %}</span>
-                                            {% endif %}
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <th>{% trans "Manufacturer" %}</th>
-                                        <td>{{ product.manufacturer|default:"N/A" }}</td>
-                                    </tr>
-                                    <tr>
-                                        <th>{% trans "Country of Origin" %}</th>
-                                        <td>{{ product.country_of_origin|default:"N/A" }}</td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                    
-                    {% if product.specifications %}
-                    <div class="mt-4">
-                        <h6>{% trans "Additional Specifications" %}</h6>
-                        <div class="text-muted">
-                            {{ product.specifications|linebreaks }}
-                        </div>
-                    </div>
-                    {% endif %}
-                </div>
-                
-                <!-- Shipping Tab -->
-                <div class="tab-pane fade p-4" id="shipping" role="tabpanel">
-                    <div class="row">
-                        <div class="col-md-6 mb-4">
-                            <h5 class="mb-3"><i class="fas fa-shipping-fast me-2"></i> {% trans "Shipping Information" %}</h5>
-                            <ul class="list-unstyled text-muted">
-                                <li class="mb-2">
-                                    <i class="fas fa-check-circle text-success me-2"></i>
-                                    {% trans "Free shipping on orders over 50 KD" %}
-                                </li>
-                                <li class="mb-2">
-                                    <i class="fas fa-check-circle text-success me-2"></i>
-                                    {% trans "Delivery within 2-4 business days" %}
-                                </li>
-                                <li class="mb-2">
-                                    <i class="fas fa-check-circle text-success me-2"></i>
-                                    {% trans "Same-day delivery available for Kuwait City" %}
-                                </li>
-                                <li class="mb-2">
-                                    <i class="fas fa-check-circle text-success me-2"></i>
-                                    {% trans "Order tracking available" %}
-                                </li>
-                                <li>
-                                    <i class="fas fa-check-circle text-success me-2"></i>
-                                    {% trans "Contactless delivery option" %}
-                                </li>
-                            </ul>
-                        </div>
-                        <div class="col-md-6 mb-4">
-                            <h5 class="mb-3"><i class="fas fa-exchange-alt me-2"></i> {% trans "Return Policy" %}</h5>
-                            <ul class="list-unstyled text-muted">
-                                <li class="mb-2">
-                                    <i class="fas fa-check-circle text-success me-2"></i>
-                                    {% trans "30-day return policy" %}
-                                </li>
-                                <li class="mb-2">
-                                    <i class="fas fa-check-circle text-success me-2"></i>
-                                    {% trans "Free returns for defective products" %}
-                                </li>
-                                <li class="mb-2">
-                                    <i class="fas fa-check-circle text-success me-2"></i>
-                                    {% trans "Full refund or exchange available" %}
-                                </li>
-                                <li class="mb-2">
-                                    <i class="fas fa-check-circle text-success me-2"></i>
-                                    {% trans "Contact customer service for returns" %}
-                                </li>
-                                <li>
-                                    <i class="fas fa-check-circle text-success me-2"></i>
-                                    {% trans "Original packaging required" %}
-                                </li>
-                            </ul>
-                        </div>
-                    </div>
-                    
-                    <div class="alert alert-info">
-                        <i class="fas fa-info-circle me-2"></i>
-                        <strong>{% trans "Note:" %}</strong> 
-                        {% trans "For perishable items (fruits, vegetables, meat), returns are only accepted if the product is damaged or spoiled upon delivery." %}
-                    </div>
-                </div>
-                
-                <!-- Vendor Tab -->
-                <div class="tab-pane fade p-4" id="vendor" role="tabpanel">
-                    <div class="row align-items-center">
-                        <div class="col-md-3 text-center mb-4 mb-md-0">
-                            {% if product.vendor.profile_picture %}
-                            <img src="{{ product.vendor.profile_picture.url }}" 
-                                 alt="{{ product.vendor.company_name }}" 
-                                 class="rounded-circle img-fluid" style="width: 150px; height: 150px; object-fit: cover;">
-                            {% else %}
-                            <div class="rounded-circle bg-secondary d-flex align-items-center justify-content-center mx-auto" 
-                                 style="width: 150px; height: 150px;">
-                                <i class="fas fa-store fa-3x text-white"></i>
-                            </div>
-                            {% endif %}
-                        </div>
-                        <div class="col-md-9">
-                            <h4>{{ product.vendor.company_name|default:product.vendor.get_full_name }}</h4>
-                            <div class="rating-stars mb-2">
-                                {% with vendor_rating=product.vendor.get_average_rating %}
-                                    {% for i in "12345" %}
-                                        {% if forloop.counter <= vendor_rating %}
-                                        <i class="fas fa-star"></i>
-                                        {% elif forloop.counter <= vendor_rating|add:"0.5" %}
-                                        <i class="fas fa-star-half-alt"></i>
-                                        {% else %}
-                                        <i class="far fa-star"></i>
-                                        {% endif %}
-                                    {% endfor %}
-                                {% endwith %}
-                                <span class="text-muted ms-2">({{ product.vendor.get_review_count }} {% trans "reviews" %})</span>
-                            </div>
-                            
-                            {% if product.vendor.description %}
-                            <p class="text-muted">{{ product.vendor.description|truncatewords:50 }}</p>
-                            {% endif %}
-                            
-                            <div class="row mt-3">
-                                <div class="col-6 col-md-3 mb-2">
-                                    <strong>{% trans "Member Since" %}</strong>
-                                    <p class="text-muted">{{ product.vendor.date_joined|date:"M Y" }}</p>
-                                </div>
-                                <div class="col-6 col-md-3 mb-2">
-                                    <strong>{% trans "Products" %}</strong>
-                                    <p class="text-muted">{{ product.vendor.products.count }}</p>
-                                </div>
-                                <div class="col-6 col-md-3 mb-2">
-                                    <strong>{% trans "Response Time" %}</strong>
-                                    <p class="text-muted">{% trans "Within 24 hours" %}</p>
-                                </div>
-                                <div class="col-6 col-md-3 mb-2">
-                                    <strong>{% trans "Verified" %}</strong>
-                                    <p class="text-muted">
-                                        {% if product.vendor.is_verified %}
-                                        <i class="fas fa-check-circle text-success"></i> {% trans "Yes" %}
-                                        {% else %}
-                                        <i class="fas fa-times-circle text-danger"></i> {% trans "No" %}
-                                        {% endif %}
-                                    </p>
-                                </div>
-                            </div>
-                            
-                            <div class="mt-3">
-                                <a href="#" class="btn btn-outline-success btn-sm me-2">
-                                    <i class="fas fa-store me-1"></i> {% trans "View Store" %}
-                                </a>
-                                <a href="#" class="btn btn-outline-primary btn-sm">
-                                    <i class="fas fa-envelope me-1"></i> {% trans "Contact Vendor" %}
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-    
-    <!-- Related Products -->
-    {% if related_products %}
-    <div class="row mt-5">
-        <div class="col-12">
-            <h3 class="mb-4">{% trans "Related Products" %}</h3>
-            <div class="row">
-                {% for related_product in related_products %}
-                <div class="col-md-3 mb-4">
-                    <div class="card h-100 product-card border-0 shadow-sm">
-                        <a href="{% url 'products:product_detail' related_product.slug %}">
-                            {% if related_product.image %}
-                            <img src="{{ related_product.image.url }}" class="card-img-top" 
-                                 alt="{{ related_product.name }}" style="height: 200px; object-fit: cover;">
-                            {% else %}
-                            <div class="card-img-top bg-secondary d-flex align-items-center justify-content-center" 
-                                 style="height: 200px;">
-                                <i class="fas fa-image fa-3x text-white"></i>
-                            </div>
-                            {% endif %}
-                        </a>
-                        <div class="card-body">
-                            <h6 class="card-title">
-                                <a href="{% url 'products:product_detail' related_product.slug %}" 
-                                   class="text-decoration-none text-dark">
-                                    {{ related_product.name|truncatechars:40 }}
-                                </a>
-                            </h6>
-                            <p class="text-muted small mb-2">{{ related_product.category.name }}</p>
-                            <div class="d-flex justify-content-between align-items-center">
-                                <span class="fw-bold text-success">
-                                    {{ related_product.price|floatformat:3 }} {% trans "KD" %}
-                                </span>
-                                {% if user.is_authenticated %}
-                                <button class="btn btn-sm btn-success add-to-cart-btn" 
-                                        data-product-id="{{ related_product.id }}"
-                                        data-product-name="{{ related_product.name }}">
-                                    <i class="fas fa-cart-plus"></i>
-                                </button>
-                                {% endif %}
-                            </div>
-                        </div>
-                    </div>
+            <!-- Additional Images -->
+            {% if product.images.all %}
+            <div class="row g-2">
+                {% for image in product.images.all %}
+                <div class="col-3">
+                    <img src="{{ image.image.url }}" class="img-thumbnail" alt="{{ product.name }}" style="height: 80px; width: 100%; object-fit: cover;">
                 </div>
                 {% endfor %}
             </div>
+            {% endif %}
         </div>
-    </div>
-    {% endif %}
-</div>
-
-<!-- Review Modal -->
-{% if user.is_authenticated %}
-<div class="modal fade" id="reviewModal" tabindex="-1">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header bg-success text-white">
-                <h5 class="modal-title">
-                    <i class="fas fa-star me-2"></i> {% trans "Write a Review" %}
-                </h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        
+        <div class="col-md-6">
+            <!-- Product Info -->
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'home' %}">{% trans "Home" %}</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'products:product_list' %}">{% trans "Products" %}</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'products:category_products' product.category.slug %}">{{ product.category.name }}</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">{{ product.name|truncatechars:30 }}</li>
+                </ol>
+            </nav>
+            
+            <h1 class="h2 mb-3">{{ product.name }}</h1>
+            {% if product.name_ar %}
+            <h5 class="text-muted mb-3" dir="rtl">{{ product.name_ar }}</h5>
+            {% endif %}
+            
+            <!-- Vendor Info -->
+            <div class="mb-3">
+                <span class="badge bg-success">{% trans "Vendor" %}: {{ product.vendor.get_full_name|default:product.vendor.email }}</span>
+                {% if product.brand %}
+                <span class="badge bg-info">{% trans "Brand" %}: {{ product.brand }}</span>
+                {% endif %}
             </div>
-            <form method="POST" action="{% url 'product_review' product.slug %}">
-                {% csrf_token %}
-                <div class="modal-body">
-                    <!-- Rating -->
-                    <div class="mb-3">
-                        <label class="form-label">{% trans "Your Rating" %}</label>
-                        <div class="rating-stars">
-                            {% for i in "12345" %}
-                            <i class="far fa-star review-star" data-rating="{{ i }}" 
-                               style="font-size: 1.8rem; cursor: pointer;"></i>
-                            {% endfor %}
-                            <input type="hidden" name="rating" id="modal-rating-input" value="0" required>
+            
+            <!-- Price -->
+            <div class="mb-4">
+                <h2 class="text-success">{{ product.price|floatformat:3 }} KD <small class="text-muted fs-6">/ {{ product.get_unit_type_display }}</small></h2>
+                {% if product.unit_value != 1 %}
+                <small class="text-muted">{{ product.unit_value }} {{ product.get_unit_type_display }}</small>
+                {% endif %}
+            </div>
+            
+            <!-- B2B Info -->
+            <div class="card bg-light mb-4">
+                <div class="card-body">
+                    <h6 class="card-title"><i class="fas fa-tags text-success"></i> {% trans "B2B Information" %}</h6>
+                    <div class="row">
+                        <div class="col-6">
+                            <small class="text-muted">{% trans "Minimum Order" %}</small>
+                            <p class="fw-bold">{{ product.minimum_order }} {{ product.get_unit_type_display }}</p>
+                        </div>
+                        <div class="col-6">
+                            <small class="text-muted">{% trans "Stock Available" %}</small>
+                            <p class="fw-bold {% if product.stock < product.low_stock_threshold %}text-danger{% endif %}">
+                                {{ product.stock }} {{ product.get_unit_type_display }}
+                            </p>
                         </div>
                     </div>
-                    
-                    <!-- Title -->
-                    <div class="mb-3">
-                        <label for="review-title" class="form-label">{% trans "Review Title" %}</label>
-                        <input type="text" class="form-control" id="review-title" name="title" 
-                               placeholder="{% trans 'What did you like most?' %}" required>
+                    {% if product.origin %}
+                    <div>
+                        <small class="text-muted">{% trans "Country of Origin" %}</small>
+                        <p class="mb-0">{{ product.origin }} {% if product.origin_ar %}({{ product.origin_ar }}){% endif %}</p>
                     </div>
-                    
-                    <!-- Comment -->
-                    <div class="mb-3">
-                        <label for="review-comment" class="form-label">{% trans "Your Review" %}</label>
-                        <textarea class="form-control" id="review-comment" name="comment" rows="4"
-                                  placeholder="{% trans 'Share your experience with this product...' %}" required></textarea>
-                    </div>
-                    
-                    <!-- Guidelines -->
-                    <div class="alert alert-info small">
-                        <i class="fas fa-info-circle me-2"></i>
-                        {% trans "Your review will be submitted for admin approval. Please be honest and constructive." %}
-                    </div>
+                    {% endif %}
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
-                        {% trans "Cancel" %}
-                    </button>
-                    <button type="submit" class="btn btn-success">
-                        <i class="fas fa-paper-plane me-2"></i> {% trans "Submit Review" %}
-                    </button>
+            </div>
+            
+            <!-- Add to Cart Form -->
+            {% if user.is_authenticated %}
+            <form method="post" action="{% url 'orders:add_to_cart' product.id %}" class="mb-4">
+                {% csrf_token %}
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">{% trans "Quantity" %}</label>
+                        <input type="number" name="quantity" class="form-control" 
+                               value="{{ product.minimum_order }}" 
+                               min="{{ product.minimum_order }}" 
+                               max="{{ product.stock }}" 
+                               step="1">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">{% trans "Total Price" %}</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light" id="total-price">0.000 KD</span>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <button type="submit" class="btn btn-success btn-lg w-100">
+                            <i class="fas fa-cart-plus me-2"></i> {% trans "Add to Cart" %}
+                        </button>
+                    </div>
                 </div>
             </form>
+            {% else %}
+            <div class="alert alert-info">
+                <i class="fas fa-info-circle me-2"></i>
+                {% trans "Please" %} <a href="{% url 'users:login' %}">{% trans "login" %}</a> {% trans "to add items to cart" %}
+            </div>
+            {% endif %}
+            
+            <!-- Description -->
+            <div class="mt-4">
+                <h5>{% trans "Description" %}</h5>
+                <p>{{ product.description|linebreaks }}</p>
+                {% if product.description_ar %}
+                <p class="text-muted" dir="rtl">{{ product.description_ar|linebreaks }}</p>
+                {% endif %}
+            </div>
+            
+            <!-- Product Specifications -->
+            {% if product.sku or product.model_number %}
+            <div class="mt-4">
+                <h5>{% trans "Specifications" %}</h5>
+                <table class="table table-sm">
+                    {% if product.sku %}
+                    <tr>
+                        <th>SKU</th>
+                        <td>{{ product.sku }}</td>
+                    </tr>
+                    {% endif %}
+                    {% if product.model_number %}
+                    <tr>
+                        <th>{% trans "Model Number" %}</th>
+                        <td>{{ product.model_number }}</td>
+                    </tr>
+                    {% endif %}
+                </table>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Reviews Section -->
+    <div class="row mt-5">
+        <div class="col-12">
+            <h3>{% trans "Customer Reviews" %}</h3>
+            <hr>
+            
+            {% for review in product.reviews.all %}
+            <div class="card mb-3">
+                <div class="card-body">
+                    <div class="d-flex">
+                        <div class="me-3">
+                            <div class="bg-light rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+                                <i class="fas fa-user text-muted"></i>
+                            </div>
+                        </div>
+                        <div class="flex-grow-1">
+                            <div class="d-flex justify-content-between">
+                                <h6 class="mb-1">{{ review.user.get_full_name|default:review.user.email }}</h6>
+                                <small class="text-muted">{{ review.created_at|date:"d M Y" }}</small>
+                            </div>
+                            <div class="mb-2">
+                                {% for i in "12345"|make_list %}
+                                <i class="{% if forloop.counter <= review.rating %}fas{% else %}far{% endif %} fa-star text-warning"></i>
+                                {% endfor %}
+                            </div>
+                            <p class="mb-1">{{ review.comment }}</p>
+                            {% if review.is_verified_purchase %}
+                            <small class="text-success"><i class="fas fa-check-circle"></i> {% trans "Verified Purchase" %}</small>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <p class="text-muted">{% trans "No reviews yet" %}</p>
+            {% endfor %}
         </div>
     </div>
 </div>
-{% endif %}
-{% endblock %}
 
-{% block extra_js %}
 <script>
-// Change main product image
-function changeMainImage(src) {
-    document.getElementById('main-product-image').src = src;
-    
-    // Update active thumbnail
-    document.querySelectorAll('.image-thumbnail').forEach(thumb => {
-        thumb.classList.remove('active');
-        if (thumb.src === src) {
-            thumb.classList.add('active');
-        }
-    });
-}
-
-// Quantity controls
-function decreaseQuantity() {
-    const input = document.getElementById('quantity');
-    let value = parseInt(input.value);
-    if (value > 1) {
-        input.value = value - 1;
-    }
-}
-
-function increaseQuantity() {
-    const input = document.getElementById('quantity');
-    let value = parseInt(input.value);
-    const max = parseInt(input.max);
-    if (value < max) {
-        input.value = value + 1;
-    }
-}
-
-// Add to cart
-function addToCart() {
-    const quantity = document.getElementById('quantity').value;
-    const productId = {{ product.id }};
-    const productName = "{{ product.name|escapejs }}";
-    
-    $.ajax({
-        url: '/orders/cart/add/' + productId + '/',
-        method: 'POST',
-        data: {
-            'quantity': quantity,
-            'csrfmiddlewaretoken': getCSRFToken()
-        },
-        success: function(response) {
-            if (response.success) {
-                // Update cart badge
-                updateCartBadge();
-                
-                // Show success message
-                showToast('success', productName + ' added to cart!');
-                
-                // Update cart sidebar if open
-                if (document.getElementById('cartOffcanvas').classList.contains('show')) {
-                    loadCartSidebar();
-                }
-            } else {
-                showToast('error', response.message || 'Failed to add to cart');
-            }
-        },
-        error: function() {
-            showToast('error', 'Failed to add product to cart');
-        }
-    });
-}
-
-// Wishlist toggle
-function toggleWishlist() {
-    const btn = document.getElementById('wishlist-btn');
-    const productId = {{ product.id }};
-    
-    $.ajax({
-        url: '/wishlist/toggle/' + productId + '/',
-        method: 'POST',
-        headers: {
-            'X-CSRFToken': getCSRFToken()
-        },
-        success: function(response) {
-            if (response.in_wishlist) {
-                btn.innerHTML = '<i class="fas fa-heart"></i>';
-                btn.classList.remove('btn-outline-danger');
-                btn.classList.add('btn-danger');
-                showToast('success', 'Added to wishlist!');
-            } else {
-                btn.innerHTML = '<i class="far fa-heart"></i>';
-                btn.classList.remove('btn-danger');
-                btn.classList.add('btn-outline-danger');
-                showToast('info', 'Removed from wishlist');
-            }
-            updateWishlistCount();
-        },
-        error: function() {
-            showToast('error', 'Failed to update wishlist');
-        }
-    });
-}
-
-// Share product
-function shareProduct(platform) {
-    const url = window.location.href;
-    const title = "{{ product.name|escapejs }}";
-    const text = "Check out this product: {{ product.name|escapejs }}";
-    
-    let shareUrl = '';
-    switch(platform) {
-        case 'facebook':
-            shareUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`;
-            break;
-        case 'twitter':
-            shareUrl = `https://twitter.com/intent/tweet?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`;
-            break;
-        case 'whatsapp':
-            shareUrl = `https://wa.me/?text=${encodeURIComponent(text + ' ' + url)}`;
-            break;
-    }
-    
-    if (shareUrl) {
-        window.open(shareUrl, '_blank', 'width=600,height=400');
-    }
-}
-
-// Copy product link
-function copyProductLink() {
-    const url = window.location.href;
-    navigator.clipboard.writeText(url).then(() => {
-        showToast('success', 'Product link copied to clipboard!');
-    }).catch(() => {
-        showToast('error', 'Failed to copy link');
-    });
-}
-
-// Review star rating (modal)
-document.addEventListener('DOMContentLoaded', function() {
-    // Modal stars
-    const modalStars = document.querySelectorAll('.review-star');
-    const modalRatingInput = document.getElementById('modal-rating-input');
-    
-    modalStars.forEach(star => {
-        star.addEventListener('click', function() {
-            const rating = this.getAttribute('data-rating');
-            modalRatingInput.value = rating;
-            
-            // Update star display
-            modalStars.forEach((s, index) => {
-                if (index < rating) {
-                    s.classList.remove('far');
-                    s.classList.add('fas');
-                } else {
-                    s.classList.remove('fas');
-                    s.classList.add('far');
-                }
-            });
-        });
-    });
-    
-    // Check if user has already reviewed this product
-    const productId = {{ product.id }};
-    $.ajax({
-        url: '/products/review/check/' + productId + '/',
-        method: 'GET',
-        success: function(response) {
-            if (response.has_reviewed) {
-                // Pre-fill modal with existing review
-                document.getElementById('review-title').value = response.review.title;
-                document.getElementById('review-comment').value = response.review.comment;
-                modalRatingInput.value = response.review.rating;
-                
-                // Set stars
-                modalStars.forEach((s, index) => {
-                    if (index < response.review.rating) {
-                        s.classList.remove('far');
-                        s.classList.add('fas');
-                    }
-                });
-            }
-        }
-    });
-    
-    // Initialize wishlist button state
-    $.ajax({
-        url: '/wishlist/check/' + productId + '/',
-        method: 'GET',
-        success: function(response) {
-            const wishlistBtn = document.getElementById('wishlist-btn');
-            if (response.in_wishlist) {
-                wishlistBtn.innerHTML = '<i class="fas fa-heart"></i>';
-                wishlistBtn.classList.remove('btn-outline-danger');
-                wishlistBtn.classList.add('btn-danger');
-            }
-        }
-    });
+document.querySelector('input[name="quantity"]').addEventListener('input', function(e) {
+    const quantity = parseFloat(e.target.value) || 0;
+    const price = parseFloat('{{ product.price }}');
+    const total = (quantity * price).toFixed(3);
+    document.getElementById('total-price').textContent = total + ' KD';
 });
 </script>
 {% endblock %}

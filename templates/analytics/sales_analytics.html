@@ -1,0 +1,230 @@
+{% extends 'admin/base_site.html' %}
+{% load static i18n %}
+
+{% block extrastyle %}
+{{ block.super }}
+<style>
+    .stats-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 20px;
+    }
+    .stats-card h3 {
+        margin: 0;
+        font-size: 2rem;
+        font-weight: bold;
+    }
+    .filter-box {
+        background: #f8f9fa;
+        padding: 20px;
+        border-radius: 10px;
+        margin-bottom: 20px;
+    }
+    .chart-container {
+        position: relative;
+        height: 300px;
+        margin: 20px 0;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h1 class="mb-4"><i class="fas fa-chart-line me-2"></i>{% trans "Sales Analytics" %}</h1>
+    
+    <!-- Stats Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="stats-card" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                <p>{% trans "Total Orders" %}</p>
+                <h3>{{ sales_stats.total_orders|default:0 }}</h3>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+                <p>{% trans "Total Revenue" %}</p>
+                <h3>KD {{ sales_stats.total_revenue|default:0|floatformat:3 }}</h3>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+                <p>{% trans "Avg Order Value" %}</p>
+                <h3>KD {{ sales_stats.avg_order_value|default:0|floatformat:3 }}</h3>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);">
+                <p>{% trans "Completed Orders" %}</p>
+                <h3>{{ sales_stats.completed_orders|default:0 }}</h3>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Filter Box -->
+    <div class="filter-box">
+        <form method="get" class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label">{% trans "Period" %}</label>
+                <select name="period" class="form-select">
+                    <option value="7days" {% if period == '7days' %}selected{% endif %}>{% trans "Last 7 Days" %}</option>
+                    <option value="30days" {% if period == '30days' %}selected{% endif %}>{% trans "Last 30 Days" %}</option>
+                    <option value="90days" {% if period == '90days' %}selected{% endif %}>{% trans "Last 90 Days" %}</option>
+                    <option value="year" {% if period == 'year' %}selected{% endif %}>{% trans "Last Year" %}</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">{% trans "Date From" %}</label>
+                <input type="date" name="date_from" class="form-control" value="{{ date_from }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">{% trans "Date To" %}</label>
+                <input type="date" name="date_to" class="form-control" value="{{ date_to }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">{% trans "Status" %}</label>
+                <select name="status" class="form-select">
+                    <option value="">{% trans "All Status" %}</option>
+                    {% for status_value, status_label in status_choices %}
+                    <option value="{{ status_value }}" {% if status_filter == status_value %}selected{% endif %}>
+                        {{ status_label }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-12">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-search me-2"></i>{% trans "Apply Filters" %}
+                </button>
+                <a href="{% url 'analytics:sales_analytics' %}" class="btn btn-secondary">
+                    <i class="fas fa-times me-2"></i>{% trans "Clear" %}
+                </a>
+                <a href="{% url 'analytics:export_sales' %}?period={{ period }}" class="btn btn-success float-end">
+                    <i class="fas fa-download me-2"></i>{% trans "Export Report" %}
+                </a>
+            </div>
+        </form>
+    </div>
+    
+    <div class="row">
+        <!-- Revenue Chart -->
+        <div class="col-md-8 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5>{% trans "Daily Revenue" %}</h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="revenueChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Revenue by Status -->
+        <div class="col-md-4 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5>{% trans "Revenue by Status" %}</h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="statusChart"></canvas>
+                    </div>
+                    <table class="table table-sm mt-3">
+                        {% for item in revenue_by_status %}
+                        <tr>
+                            <td>{{ item.status }}</td>
+                            <td class="text-end">{{ item.order_count }}</td>
+                            <td class="text-end">KD {{ item.total_revenue|floatformat:3 }}</td>
+                        </tr>
+                        {% endfor %}
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Top Products -->
+    <div class="row">
+        <div class="col-12 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5>{% trans "Top Products by Revenue" %}</h5>
+                </div>
+                <div class="card-body">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>{% trans "Product" %}</th>
+                                <th>{% trans "Category" %}</th>
+                                <th class="text-end">{% trans "Quantity Sold" %}</th>
+                                <th class="text-end">{% trans "Revenue" %}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for product in top_products %}
+                            <tr>
+                                <td>{{ product.product__name }}</td>
+                                <td>{{ product.product__category__name }}</td>
+                                <td class="text-end">{{ product.total_quantity }}</td>
+                                <td class="text-end">KD {{ product.total_revenue|floatformat:3 }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center">{% trans "No data available" %}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extrajs %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+$(document).ready(function() {
+    // Revenue Chart
+    var ctx = document.getElementById('revenueChart').getContext('2d');
+    var revenueChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: {{ daily_labels|safe }},
+            datasets: [{
+                label: '{% trans "Daily Revenue (KD)" %}',
+                data: {{ daily_revenue|safe }},
+                borderColor: '#1A5D1A',
+                backgroundColor: 'rgba(26, 93, 26, 0.1)',
+                tension: 0.1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false
+        }
+    });
+    
+    // Status Chart
+    var ctx2 = document.getElementById('statusChart').getContext('2d');
+    var statusChart = new Chart(ctx2, {
+        type: 'doughnut',
+        data: {
+            labels: [{% for item in revenue_by_status %}'{{ item.status }}',{% endfor %}],
+            datasets: [{
+                data: [{% for item in revenue_by_status %}{{ item.total_revenue }},{% endfor %}],
+                backgroundColor: ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF']
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false
+        }
+    });
+});
+</script>
+{% endblock %}

@@ -1,6 +1,6 @@
 <!-- templates/users/customer_dashboard.html -->
 {% extends 'base.html' %}
-{% load static i18n %}
+{% load static i18n mathfilters %}
 
 {% block title %}{% trans "Customer Dashboard" %} | Foodplaas{% endblock %}
 
@@ -33,7 +33,7 @@
                     </div>
                 </div>
                 <div class="card-footer text-center py-2">
-                    <a href="{% url 'orders:order_history' %}" class="btn btn-sm btn-outline-primary">
+                    <a href="{% url 'orders:order_list' %}" class="btn btn-sm btn-outline-primary">
                         {% trans "View Orders" %}
                     </a>
                 </div>
@@ -137,7 +137,7 @@
                             </table>
                         </div>
                         <div class="text-center mt-3">
-                            <a href="{% url 'orders:order_history' %}" class="btn btn-outline-success">
+                            <a href="{% url 'orders:order_list' %}" class="btn btn-outline-success">
                                 {% trans "View All Orders" %}
                             </a>
                         </div>
@@ -179,7 +179,7 @@
                                 <p class="text-muted small mb-0">{% trans "View your shopping cart" %}</p>
                             </div>
                         </a>
-                        <a href="{% url 'orders:order_history' %}" class="list-group-item list-group-item-action d-flex align-items-center">
+                        <a href="{% url 'orders:order_list' %}" class="list-group-item list-group-item-action d-flex align-items-center">
                             <i class="fas fa-history text-info me-3"></i>
                             <div>
                                 <strong>{% trans "Order History" %}</strong>

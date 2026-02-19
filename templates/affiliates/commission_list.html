@@ -1,0 +1,112 @@
+{% extends 'base.html' %}
+{% load static i18n mathfilters %}
+
+{% block title %}{% trans "My Commissions - Foodplaas" %}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row">
+        <!-- Sidebar -->
+        <div class="col-lg-3 mb-4">
+            <div class="card">
+                <div class="card-body text-center">
+                    <i class="fas fa-coins fa-4x text-warning mb-3"></i>
+                    <h5>{{ user.get_full_name }}</h5>
+                </div>
+                <div class="list-group list-group-flush">
+                    <a href="{% url 'affiliates:dashboard' %}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-tachometer-alt me-2"></i> {% trans "Dashboard" %}
+                    </a>
+                    <a href="{% url 'affiliates:referral_list' %}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-users me-2"></i> {% trans "My Referrals" %}
+                    </a>
+                    <a href="{% url 'affiliates:commission_list' %}" class="list-group-item list-group-item-action active">
+                        <i class="fas fa-coins me-2"></i> {% trans "Commissions" %}
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Main Content -->
+        <div class="col-lg-9">
+            <!-- Summary Cards -->
+            <div class="row mb-4">
+                <div class="col-md-4">
+                    <div class="card text-white bg-success">
+                        <div class="card-body text-center">
+                            <h5>{% trans "Total Earned" %}</h5>
+                            <h3>KD {{ commissions|length|default:0 }}</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card text-white bg-primary">
+                        <div class="card-body text-center">
+                            <h5>{% trans "Paid" %}</h5>
+                            <h3>KD 0</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card text-white bg-warning">
+                        <div class="card-body text-center">
+                            <h5>{% trans "Pending" %}</h5>
+                            <h3>KD {{ commissions|length|default:0 }}</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0"><i class="fas fa-coins me-2"></i>{% trans "Commission History" %}</h4>
+                </div>
+                <div class="card-body">
+                    {% if commissions %}
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>{% trans "Order #" %}</th>
+                                    <th>{% trans "Date" %}</th>
+                                    <th>{% trans "Order Amount" %}</th>
+                                    <th>{% trans "Commission Rate" %}</th>
+                                    <th>{% trans "Commission Amount" %}</th>
+                                    <th>{% trans "Status" %}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for commission in commissions %}
+                                <tr>
+                                    <td>#{{ commission.order.order_number|default:commission.order.id|slice:":8" }}</td>
+                                    <td>{{ commission.created_at|date:"Y-m-d H:i" }}</td>
+                                    <td>KD {{ commission.order_amount|floatformat:3 }}</td>
+                                    <td>{{ commission.commission_rate }}%</td>
+                                    <td class="fw-bold text-success">KD {{ commission.commission_amount|floatformat:3 }}</td>
+                                    <td>
+                                        <span class="badge 
+                                            {% if commission.status == 'PAID' %}bg-success
+                                            {% elif commission.status == 'PENDING' %}bg-warning text-dark
+                                            {% elif commission.status == 'CANCELLED' %}bg-danger
+                                            {% else %}bg-info{% endif %}">
+                                            {{ commission.get_status_display }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-coins fa-4x text-muted mb-3"></i>
+                        <h5>{% trans "No commissions yet" %}</h5>
+                        <p class="text-muted">{% trans "Start referring customers to earn commissions!" %}</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

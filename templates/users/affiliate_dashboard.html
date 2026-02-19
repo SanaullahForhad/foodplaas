@@ -139,13 +139,13 @@
             </div>
             
             <div class="mt-4">
-                <a href="{% url 'affiliates:referrals' %}" class="btn btn-primary me-2">
+                <a href="{% url 'affiliates:referral_list' %}" class="btn btn-primary me-2">
                     <i class="fas fa-user-friends me-2"></i> {% trans "View Referrals" %}
                 </a>
-                <a href="{% url 'affiliates:commissions' %}" class="btn btn-outline-primary me-2">
+                <a href="{% url 'affiliates:commission_list' %}" class="btn btn-outline-primary me-2">
                     <i class="fas fa-money-bill-wave me-2"></i> {% trans "View Commissions" %}
                 </a>
-                <a href="{% url 'wallet:wallet' %}" class="btn btn-outline-success">
+                <a href="{% url 'wallet:withdraw_request' %}" class="btn btn-outline-success">
                     <i class="fas fa-wallet me-2"></i> {% trans "My Wallet" %}
                 </a>
             </div>

@@ -1,0 +1,143 @@
+{% extends 'admin/base_site.html' %}
+{% load static i18n %}
+
+{% block extrastyle %}
+{{ block.super }}
+<style>
+    .stats-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 20px;
+    }
+    .stats-card h3 {
+        margin: 0;
+        font-size: 2rem;
+        font-weight: bold;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h1 class="mb-4"><i class="fas fa-handshake me-2"></i>{% trans "Affiliate Analytics" %}</h1>
+    
+    <!-- Stats Cards -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="stats-card" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                <p>{% trans "Total Affiliates" %}</p>
+                <h3>{{ total_affiliates }}</h3>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stats-card" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+                <p>{% trans "Active Affiliates" %}</p>
+                <h3>{{ active_affiliates }}</h3>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stats-card" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+                <p>{% trans "Total Commission" %}</p>
+                <h3>KD {{ total_commission|floatformat:3 }}</h3>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row">
+        <!-- Commission Stats -->
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5>{% trans "Commission Overview" %}</h5>
+                </div>
+                <div class="card-body">
+                    <table class="table">
+                        <tr>
+                            <th>{% trans "Total Commission" %}</th>
+                            <td class="text-end">KD {{ total_commission|floatformat:3 }}</td>
+                        </tr>
+                        <tr>
+                            <th>{% trans "Commission Orders" %}</th>
+                            <td class="text-end">{{ total_commission_orders }}</td>
+                        </tr>
+                        <tr>
+                            <th>{% trans "Average Commission" %}</th>
+                            <td class="text-end">KD {{ avg_commission|floatformat:3 }}</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Referral Stats -->
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5>{% trans "Referral Overview" %}</h5>
+                </div>
+                <div class="card-body">
+                    <table class="table">
+                        <tr>
+                            <th>{% trans "Total Referrals" %}</th>
+                            <td class="text-end">{{ total_referrals }}</td>
+                        </tr>
+                        <tr>
+                            <th>{% trans "Active Referrals" %}</th>
+                            <td class="text-end">{{ active_referrals }}</td>
+                        </tr>
+                        <tr>
+                            <th>{% trans "Conversion Rate" %}</th>
+                            <td class="text-end">
+                                {% if total_referrals > 0 %}
+                                    {% widthratio active_referrals total_referrals 100 %}%
+                                {% else %}
+                                    0%
+                                {% endif %}
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Top Affiliates -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5>{% trans "Top Performing Affiliates" %}</h5>
+                </div>
+                <div class="card-body">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>{% trans "Affiliate" %}</th>
+                                <th class="text-end">{% trans "Orders" %}</th>
+                                <th class="text-end">{% trans "Total Commission" %}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for affiliate in top_affiliates %}
+                            <tr>
+                                <td>{{ affiliate.affiliate__first_name }} {{ affiliate.affiliate__last_name }}<br>
+                                    <small class="text-muted">{{ affiliate.affiliate__email }}</small>
+                                </td>
+                                <td class="text-end">{{ affiliate.total_orders }}</td>
+                                <td class="text-end">KD {{ affiliate.total_commission|floatformat:3 }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="3" class="text-center">{% trans "No affiliate data available" %}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

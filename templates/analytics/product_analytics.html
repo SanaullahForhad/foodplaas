@@ -1,0 +1,269 @@
+{% extends 'admin/base_site.html' %}
+{% load static i18n %}
+
+{% block extrastyle %}
+{{ block.super }}
+<style>
+    .stats-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 20px;
+    }
+    .stats-card h3 {
+        margin: 0;
+        font-size: 2rem;
+        font-weight: bold;
+    }
+    .stats-card p {
+        margin: 0;
+        opacity: 0.9;
+    }
+    .table th {
+        background-color: #1A5D1A;
+        color: white;
+    }
+    .badge-success {
+        background-color: #28a745;
+        color: white;
+        padding: 5px 10px;
+        border-radius: 5px;
+    }
+    .badge-warning {
+        background-color: #ffc107;
+        color: black;
+        padding: 5px 10px;
+        border-radius: 5px;
+    }
+    .badge-danger {
+        background-color: #dc3545;
+        color: white;
+        padding: 5px 10px;
+        border-radius: 5px;
+    }
+    .chart-container {
+        position: relative;
+        height: 300px;
+        margin: 20px 0;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h1 class="mb-4"><i class="fas fa-box me-2"></i>{% trans "Product Analytics" %}</h1>
+    
+    <!-- Stats Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="stats-card" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                <p>{% trans "Total Products" %}</p>
+                <h3>{{ total_products }}</h3>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+                <p>{% trans "Active Products" %}</p>
+                <h3>{{ active_products }}</h3>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+                <p>{% trans "Out of Stock" %}</p>
+                <h3>{{ out_of_stock }}</h3>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);">
+                <p>{% trans "Low Stock" %}</p>
+                <h3>{{ low_stock }}</h3>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row">
+        <!-- Category Distribution -->
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-chart-pie me-2"></i>{% trans "Category Distribution" %}</h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="categoryChart"></canvas>
+                    </div>
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>{% trans "Category" %}</th>
+                                <th class="text-end">{% trans "Products" %}</th>
+                                <th class="text-end">{% trans "Percentage" %}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for cat in category_distribution %}
+                            <tr>
+                                <td>{{ cat.name }}</td>
+                                <td class="text-end">{{ cat.product_count }}</td>
+                                <td class="text-end">
+                                    {% widthratio cat.product_count total_products 100 %}%
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="3" class="text-center">{% trans "No categories found" %}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Top Selling Products -->
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-chart-line me-2"></i>{% trans "Top Selling Products" %}</h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="topSellingChart"></canvas>
+                    </div>
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>{% trans "Product" %}</th>
+                                <th>{% trans "Category" %}</th>
+                                <th class="text-end">{% trans "Sold" %}</th>
+                                <th class="text-end">{% trans "Revenue" %}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for product in top_selling %}
+                            <tr>
+                                <td>{{ product.product__name }}</td>
+                                <td>{{ product.product__category__name }}</td>
+                                <td class="text-end">{{ product.total_sold }}</td>
+                                <td class="text-end">KD {{ product.total_revenue|floatformat:3 }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center">{% trans "No sales data found" %}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Recent Products -->
+    <div class="row">
+        <div class="col-12 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-clock me-2"></i>{% trans "Recently Added Products" %}</h5>
+                </div>
+                <div class="card-body">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>{% trans "Product" %}</th>
+                                <th>{% trans "SKU" %}</th>
+                                <th>{% trans "Category" %}</th>
+                                <th class="text-end">{% trans "Price" %}</th>
+                                <th class="text-end">{% trans "Stock" %}</th>
+                                <th>{% trans "Status" %}</th>
+                                <th>{% trans "Date Added" %}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for product in recent_products %}
+                            <tr>
+                                <td>{{ product.name }}</td>
+                                <td>{{ product.sku }}</td>
+                                <td>{{ product.category.name }}</td>
+                                <td class="text-end">KD {{ product.price|floatformat:3 }}</td>
+                                <td class="text-end">{{ product.stock }}</td>
+                                <td>
+                                    {% if product.is_active %}
+                                    <span class="badge-success">{% trans "Active" %}</span>
+                                    {% else %}
+                                    <span class="badge-danger">{% trans "Inactive" %}</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ product.created_at|date:"Y-m-d H:i" }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="7" class="text-center">{% trans "No products found" %}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extrajs %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+$(document).ready(function() {
+    // Category Distribution Chart
+    var ctx = document.getElementById('categoryChart').getContext('2d');
+    var categoryChart = new Chart(ctx, {
+        type: 'pie',
+        data: {
+            labels: [{% for cat in category_distribution %}'{{ cat.name }}',{% endfor %}],
+            datasets: [{
+                data: [{% for cat in category_distribution %}{{ cat.product_count }},{% endfor %}],
+                backgroundColor: [
+                    '#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF',
+                    '#FF9F40', '#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0'
+                ]
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                }
+            }
+        }
+    });
+    
+    // Top Selling Products Chart
+    var ctx2 = document.getElementById('topSellingChart').getContext('2d');
+    var topSellingChart = new Chart(ctx2, {
+        type: 'bar',
+        data: {
+            labels: [{% for product in top_selling %}'{{ product.product__name|truncatechars:15 }}',{% endfor %}],
+            datasets: [{
+                label: '{% trans "Quantity Sold" %}',
+                data: [{% for product in top_selling %}{{ product.total_sold }},{% endfor %}],
+                backgroundColor: '#36A2EB',
+                borderColor: '#1A5D1A',
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+});
+</script>
+{% endblock %}

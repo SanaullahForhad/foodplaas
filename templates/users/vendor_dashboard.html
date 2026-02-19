@@ -1,112 +1,626 @@
+<!-- templates/users/vendor_dashboard.html -->
 {% extends 'base.html' %}
-{% load static i18n %}
+{% load static i18n humanize mathfilters %}
 
-{% block title %}{% trans "Vendor Dashboard - Foodplaas" %}{% endblock %}
+{% block title %}{% trans "Vendor Dashboard" %} | Foodplaas{% endblock %}
+
+{% block extra_css %}
+<style>
+    :root {
+        --primary: #1A5D1A;
+        --primary-light: #2E8B57;
+        --accent: #FFD700;
+        --danger: #dc3545;
+        --warning: #ffc107;
+        --info: #17a2b8;
+    }
+    
+    .stat-card {
+        border: none;
+        border-radius: 15px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+        transition: transform 0.3s, box-shadow 0.3s;
+        overflow: hidden;
+        position: relative;
+    }
+    
+    .stat-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+    }
+    
+    .stat-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+        color: white;
+    }
+    
+    .bg-gradient-primary {
+        background: linear-gradient(135deg, #1A5D1A 0%, #2E8B57 100%);
+    }
+    
+    .bg-gradient-success {
+        background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+    }
+    
+    .bg-gradient-warning {
+        background: linear-gradient(135deg, #ffc107 0%, #fd7e14 100%);
+    }
+    
+    .bg-gradient-danger {
+        background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+    }
+    
+    .bg-gradient-info {
+        background: linear-gradient(135deg, #17a2b8 0%, #0dcaf0 100%);
+    }
+    
+    .wallet-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 15px;
+        padding: 25px;
+        margin-bottom: 25px;
+    }
+    
+    .product-card {
+        border: none;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        transition: all 0.3s;
+    }
+    
+    .product-card:hover {
+        box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+    }
+    
+    .badge-pending { background: #ffc107; color: #000; }
+    .badge-approved { background: #28a745; color: #fff; }
+    .badge-rejected { background: #dc3545; color: #fff; }
+    
+    .quick-action-btn {
+        width: 100%;
+        padding: 15px;
+        border-radius: 10px;
+        border: 2px dashed #dee2e6;
+        background: white;
+        color: #6c757d;
+        transition: all 0.3s;
+    }
+    
+    .quick-action-btn:hover {
+        border-color: var(--primary);
+        color: var(--primary);
+        background: #f8f9fa;
+    }
+    
+    .rtl .text-end {
+        text-align: left !important;
+    }
+    
+    .rtl .me-2 {
+        margin-left: 0.5rem !important;
+        margin-right: 0 !important;
+    }
+    
+    .rtl .ms-2 {
+        margin-right: 0.5rem !important;
+        margin-left: 0 !important;
+    }
+</style>
+{% endblock %}
 
 {% block content %}
-<div class="container py-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2><i class="fas fa-store me-2"></i> {% trans "Vendor Dashboard" %}</h2>
-        <div>
-            <a href="#" class="btn btn-primary me-2">
-                <i class="fas fa-plus me-2"></i> {% trans "Add Product" %}
-            </a>
-            <a href="#" class="btn btn-outline-primary">
-                <i class="fas fa-cog me-2"></i> {% trans "Settings" %}
-            </a>
-        </div>
-    </div>
-    
-    <!-- Vendor Stats -->
+<div class="container-fluid py-4">
+    <!-- Welcome Header -->
     <div class="row mb-4">
-        <div class="col-md-3 col-6 mb-3">
-            <div class="card dashboard-card">
-                <div class="card-body">
-                    <h6 class="text-muted text-uppercase">{% trans "Total Products" %}</h6>
-                    <h3 class="mb-0">{{ total_products }}</h3>
-                    <p class="text-muted mb-0">{% trans "My products" %}</p>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-3 col-6 mb-3">
-            <div class="card dashboard-card">
-                <div class="card-body">
-                    <h6 class="text-muted text-uppercase">{% trans "Active Products" %}</h6>
-                    <h3 class="mb-0">{{ active_products }}</h3>
-                    <p class="text-muted mb-0">{% trans "Currently active" %}</p>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-3 col-6 mb-3">
-            <div class="card dashboard-card">
-                <div class="card-body">
-                    <h6 class="text-muted text-uppercase">{% trans "Total Orders" %}</h6>
-                    <h3 class="mb-0">{{ total_orders }}</h3>
-                    <p class="text-muted mb-0">{% trans "All time" %}</p>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-3 col-6 mb-3">
-            <div class="card dashboard-card">
-                <div class="card-body">
-                    <h6 class="text-muted text-uppercase">{% trans "Store Rating" %}</h6>
-                    <h3 class="mb-0">4.5</h3>
-                    <p class="text-muted mb-0"><i class="fas fa-star text-warning"></i> {% trans "Based on reviews" %}</p>
-                </div>
-            </div>
-        </div>
-    </div>
-    
-    <!-- Welcome Card -->
-    <div class="card mb-4">
-        <div class="card-header bg-success text-white">
-            <h5 class="mb-0"><i class="fas fa-store-alt me-2"></i> {% trans "Welcome, " %} {{ user.company_name|default:user.get_full_name }}!</h5>
-        </div>
-        <div class="card-body">
-            <div class="row align-items-center">
-                <div class="col-md-8">
-                    <p class="mb-3">
-                        {% if user.is_verified %}
-                        <span class="badge bg-success me-2">{% trans "Verified Vendor" %}</span>
-                        {% trans "Your vendor account is verified and active." %}
-                        {% else %}
-                        <span class="badge bg-warning text-dark me-2">{% trans "Pending Verification" %}</span>
-                        {% trans "Your vendor account is pending verification. Our team will review it soon." %}
-                        {% endif %}
-                    </p>
-                    <p>{% trans "From your vendor dashboard, you can:" %}</p>
-                    <ul>
-                        <li>{% trans "Add and manage your products" %}</li>
-                        <li>{% trans "View and process orders" %}</li>
-                        <li>{% trans "Track your sales and revenue" %}</li>
-                        <li>{% trans "Update your store information" %}</li>
-                    </ul>
-                </div>
-                <div class="col-md-4 text-center">
-                    <i class="fas fa-store fa-5x text-success"></i>
-                </div>
-            </div>
-        </div>
-    </div>
-    
-    <!-- Recent Products -->
-    <div class="card">
-        <div class="card-header">
+        <div class="col-12">
             <div class="d-flex justify-content-between align-items-center">
-                <h5 class="mb-0"><i class="fas fa-shopping-basket me-2"></i> {% trans "My Products" %}</h5>
-                <a href="#" class="btn btn-sm btn-primary">{% trans "View All" %}</a>
+                <div>
+                    <h1 class="h2 mb-1">
+                        <i class="fas fa-store me-2"></i> 
+                        {% trans "Vendor Dashboard" %}
+                    </h1>
+                    <p class="text-muted">
+                        <i class="fas fa-calendar-alt me-1"></i> 
+                        {{ request.user.date_joined|date:"F d, Y" }} 
+                        | 
+                        <i class="fas fa-clock me-1"></i> 
+                        {% trans "Last login" %}: {{ request.user.last_login|date:"h:i A" }}
+                    </p>
+                </div>
+                <div>
+                    <a href="{% url 'products:add_product' %}" class="btn btn-success btn-lg">
+                        <i class="fas fa-plus-circle me-2"></i> 
+                        {% trans "Add New Product" %}
+                    </a>
+                </div>
             </div>
-        </div>
-        <div class="card-body">
-            <p class="text-muted">{% trans "Product management features will be available soon." %}</p>
-            <div class="alert alert-info">
-                <i class="fas fa-info-circle me-2"></i>
-                {% trans "You can manage your products through the admin panel for now. Product management dashboard is under development." %}
-            </div>
-            <a href="/admin/products/product/" class="btn btn-outline-primary">
-                <i class="fas fa-external-link-alt me-2"></i> {% trans "Go to Products Admin" %}
-            </a>
         </div>
     </div>
+
+    <!-- Wallet & Quick Stats -->
+    <div class="row mb-4">
+        <div class="col-xl-4 col-md-6 mb-4">
+            <div class="wallet-card h-100">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <p class="mb-1 opacity-75">{% trans "Wallet Balance" %}</p>
+                        <h2 class="display-5 fw-bold mb-0">{{ wallet.balance|floatformat:3 }} KD</h2>
+                        <small class="opacity-75">{% trans "Available for withdrawal" %}</small>
+                    </div>
+                    <div class="text-end">
+                        <i class="fas fa-wallet fa-3x opacity-50"></i>
+                    </div>
+                </div>
+                <div class="mt-3 pt-3 border-top border-white border-opacity-25">
+                    <div class="row">
+                        <div class="col-6">
+                            <small>{% trans "Total Earned" %}</small>
+                            <h5 class="mb-0">{{ wallet.total_earned|floatformat:3 }} KD</h5>
+                        </div>
+                        <div class="col-6 text-end">
+                            <small>{% trans "Pending" %}</small>
+                            <h5 class="mb-0">{{ pending_withdrawals|floatformat:3 }} KD</h5>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-3">
+                    <a href="{% url 'wallet:withdraw' %}" class="btn btn-light w-100">
+                        <i class="fas fa-hand-holding-usd me-2"></i> 
+                        {% trans "Withdraw Funds" %}
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Product Stats -->
+        <div class="col-xl-2 col-md-6 mb-4">
+            <div class="stat-card h-100">
+                <div class="card-body">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="stat-icon bg-gradient-primary me-3">
+                            <i class="fas fa-box"></i>
+                        </div>
+                        <div>
+                            <h6 class="text-muted mb-1">{% trans "Total Products" %}</h6>
+                            <h3 class="mb-0">{{ product_stats.total }}</h3>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-3 border-top">
+                        <div class="d-flex justify-content-between small">
+                            <span class="text-success">
+                                <i class="fas fa-check-circle"></i> {{ product_stats.active }}
+                            </span>
+                            <span class="text-warning">
+                                <i class="fas fa-clock"></i> {{ product_stats.pending }}
+                            </span>
+                            <span class="text-danger">
+                                <i class="fas fa-times-circle"></i> {{ product_stats.rejected }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Order Stats -->
+        <div class="col-xl-2 col-md-6 mb-4">
+            <div class="stat-card h-100">
+                <div class="card-body">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="stat-icon bg-gradient-success me-3">
+                            <i class="fas fa-shopping-cart"></i>
+                        </div>
+                        <div>
+                            <h6 class="text-muted mb-1">{% trans "Total Orders" %}</h6>
+                            <h3 class="mb-0">{{ order_stats.total }}</h3>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-3 border-top">
+                        <div class="d-flex justify-content-between small">
+                            <span class="text-warning">
+                                <i class="fas fa-hourglass-half"></i> {{ order_stats.pending }}
+                            </span>
+                            <span class="text-success">
+                                <i class="fas fa-check-circle"></i> {{ order_stats.delivered }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Revenue Stats -->
+        <div class="col-xl-2 col-md-6 mb-4">
+            <div class="stat-card h-100">
+                <div class="card-body">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="stat-icon bg-gradient-warning me-3">
+                            <i class="fas fa-chart-line"></i>
+                        </div>
+                        <div>
+                            <h6 class="text-muted mb-1">{% trans "Revenue" %}</h6>
+                            <h3 class="mb-0">{{ total_revenue|floatformat:3 }} KD</h3>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-3 border-top">
+                        <small class="text-muted">
+                            <i class="fas fa-calendar"></i> 
+                            {% trans "Last 30 days" %}: {{ monthly_revenue|floatformat:3 }} KD
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Rating Stats -->
+        <div class="col-xl-2 col-md-6 mb-4">
+            <div class="stat-card h-100">
+                <div class="card-body">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="stat-icon bg-gradient-info me-3">
+                            <i class="fas fa-star"></i>
+                        </div>
+                        <div>
+                            <h6 class="text-muted mb-1">{% trans "Rating" %}</h6>
+                            <h3 class="mb-0">{{ avg_rating|default:"0.0" }}</h3>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-3 border-top">
+                        <div class="d-flex justify-content-between small">
+                            <span>⭐ {% trans "Out of 5" %}</span>
+                            <span class="text-primary">{{ product_stats.active }} {% trans "active" %}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="fas fa-bolt me-2 text-warning"></i> {% trans "Quick Actions" %}</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-3 col-6">
+                            <a href="{% url 'products:add_product' %}" class="quick-action-btn d-block text-center text-decoration-none">
+                                <i class="fas fa-plus-circle fa-2x mb-2 text-success"></i>
+                                <span class="d-block fw-bold">{% trans "Add Product" %}</span>
+                                <small class="text-muted">{% trans "List new item" %}</small>
+                            </a>
+                        </div>
+                        <div class="col-md-3 col-6">
+                            <a href="{% url 'wallet:withdraw' %}" class="quick-action-btn d-block text-center text-decoration-none">
+                                <i class="fas fa-hand-holding-usd fa-2x mb-2 text-primary"></i>
+                                <span class="d-block fw-bold">{% trans "Withdraw" %}</span>
+                                <small class="text-muted">{% trans "Transfer to bank" %}</small>
+                            </a>
+                        </div>
+                        <div class="col-md-3 col-6">
+                            <a href="{% url 'orders:order_list' %}" class="quick-action-btn d-block text-center text-decoration-none">
+                                <i class="fas fa-truck fa-2x mb-2 text-info"></i>
+                                <span class="d-block fw-bold">{% trans "Orders" %}</span>
+                                <small class="text-muted">{% trans "Manage orders" %}</small>
+                            </a>
+                        </div>
+                        <div class="col-md-3 col-6">
+                            <a href="{% url 'products:product_list' %}?vendor={{ request.user.id }}" class="quick-action-btn d-block text-center text-decoration-none">
+                                <i class="fas fa-edit fa-2x mb-2 text-warning"></i>
+                                <span class="d-block fw-bold">{% trans "Inventory" %}</span>
+                                <small class="text-muted">{% trans "Update stock" %}</small>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Recent Orders -->
+        <div class="col-xl-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="fas fa-clock me-2 text-warning"></i> {% trans "Today's Orders" %}</h5>
+                    <a href="{% url 'orders:order_list' %}" class="btn btn-sm btn-outline-success">
+                        {% trans "View All" %} <i class="fas fa-arrow-right ms-1"></i>
+                    </a>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="bg-light">
+                                <tr>
+                                    <th>{% trans "Order #" %}</th>
+                                    <th>{% trans "Customer" %}</th>
+                                    <th>{% trans "Items" %}</th>
+                                    <th>{% trans "Total" %}</th>
+                                    <th>{% trans "Status" %}</th>
+                                    <th>{% trans "Action" %}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in todays_orders %}
+                                <tr>
+                                    <td>
+                                        <a href="{% url 'orders:order_detail' item.order.id %}">
+                                            #{{ item.order.order_number|truncatechars:8 }}
+                                        </a>
+                                    </td>
+                                    <td>{{ item.order.user.get_full_name|default:item.order.user.email|truncatechars:15 }}</td>
+                                    <td>{{ item.quantity }} × {{ item.product.name|truncatechars:10 }}</td>
+                                    <td class="fw-bold">{{ item.total_price|floatformat:3 }} KD</td>
+                                    <td>
+                                        <span class="badge bg-{% if item.order.status == 'DELIVERED' %}success{% elif item.order.status == 'PENDING' %}warning{% elif item.order.status == 'CANCELLED' %}danger{% else %}info{% endif %}">
+                                            {{ item.order.get_status_display }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <a href="{% url 'orders:update_status' item.order.id %}" 
+                                           class="btn btn-sm btn-outline-primary"
+                                           data-bs-toggle="tooltip" title="{% trans 'Update Status' %}">
+                                            <i class="fas fa-sync-alt"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="6" class="text-center py-4">
+                                        <i class="fas fa-check-circle fa-2x text-success mb-2"></i>
+                                        <p class="text-muted">{% trans "No orders today" %}</p>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Products -->
+        <div class="col-xl-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="fas fa-boxes me-2 text-success"></i> {% trans "Recent Products" %}</h5>
+                    <a href="{% url 'products:vendor_products' %}" class="btn btn-sm btn-outline-success">
+                        {% trans "Manage Products" %} <i class="fas fa-arrow-right ms-1"></i>
+                    </a>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="bg-light">
+                                <tr>
+                                    <th>{% trans "Product" %}</th>
+                                    <th>{% trans "Price" %}</th>
+                                    <th>{% trans "Stock" %}</th>
+                                    <th>{% trans "Status" %}</th>
+                                    <th>{% trans "Actions" %}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for product in recent_products %}
+                                <tr>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            {% if product.image %}
+                                            <img src="{{ product.image.url }}" alt="{{ product.name }}" 
+                                                 style="width: 40px; height: 40px; object-fit: cover;" 
+                                                 class="rounded me-2">
+                                            {% else %}
+                                            <div class="bg-light rounded me-2 d-flex align-items-center justify-content-center" 
+                                                 style="width: 40px; height: 40px;">
+                                                <i class="fas fa-image text-muted"></i>
+                                            </div>
+                                            {% endif %}
+                                            <span class="small">{{ product.name|truncatechars:20 }}</span>
+                                        </div>
+                                    </td>
+                                    <td class="fw-bold">{{ product.price|floatformat:3 }} KD</td>
+                                    <td>
+                                        {% if product.stock <= product.low_stock_threshold %}
+                                        <span class="text-danger fw-bold">{{ product.stock }}</span>
+                                        {% else %}
+                                        {{ product.stock }}
+                                        {% endif %}
+                                        <small class="text-muted">/{{ product.get_unit_type_display }}</small>
+                                    </td>
+                                    <td>
+                                        {% if product.status == 'APPROVED' %}
+                                        <span class="badge bg-success">{% trans "Active" %}</span>
+                                        {% elif product.status == 'PENDING' %}
+                                        <span class="badge bg-warning">{% trans "Pending" %}</span>
+                                        {% elif product.status == 'REJECTED' %}
+                                        <span class="badge bg-danger">{% trans "Rejected" %}</span>
+                                        {% else %}
+                                        <span class="badge bg-secondary">{% trans "Draft" %}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <a href="{% url 'products:edit_product' product.id %}" 
+                                               class="btn btn-outline-primary"
+                                               data-bs-toggle="tooltip" title="{% trans 'Edit' %}">
+                                                <i class="fas fa-edit"></i>
+                                            </a>
+                                            <a href="{% url 'products:product_detail' product.slug %}" 
+                                               class="btn btn-outline-info"
+                                               data-bs-toggle="tooltip" title="{% trans 'View' %}">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                            <a href="{% url 'products:duplicate_product' product.id %}" 
+                                               class="btn btn-outline-secondary"
+                                               data-bs-toggle="tooltip" title="{% trans 'Duplicate' %}">
+                                                <i class="fas fa-copy"></i>
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="5" class="text-center py-4">
+                                        <i class="fas fa-box-open fa-2x text-muted mb-2"></i>
+                                        <p class="text-muted">{% trans "No products yet" %}</p>
+                                        <a href="{% url 'products:add_product' %}" class="btn btn-sm btn-success">
+                                            <i class="fas fa-plus-circle me-1"></i> {% trans "Add First Product" %}
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Top Selling Products -->
+        <div class="col-xl-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="fas fa-crown me-2 text-warning"></i> {% trans "Top Selling Products" %}</h5>
+                </div>
+                <div class="card-body">
+                    {% for product in top_products %}
+                    <div class="d-flex align-items-center mb-3 pb-2 border-bottom">
+                        <div class="flex-shrink-0 me-3">
+                            <div class="bg-light rounded-circle d-flex align-items-center justify-content-center" 
+                                 style="width: 45px; height: 45px;">
+                                <span class="fw-bold text-success">{{ forloop.counter }}</span>
+                            </div>
+                        </div>
+                        <div class="flex-grow-1">
+                            <h6 class="mb-1">{{ product.product__name|truncatechars:30 }}</h6>
+                            <small class="text-muted">
+                                <i class="fas fa-shopping-cart"></i> {{ product.total_sold }} sold
+                            </small>
+                        </div>
+                        <div class="text-end">
+                            <span class="fw-bold text-success">{{ product.total_revenue|floatformat:3 }} KD</span>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <p class="text-muted text-center py-4">{% trans "No sales yet" %}</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Notifications -->
+        <div class="col-xl-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="fas fa-bell me-2 text-info"></i> {% trans "Recent Notifications" %}</h5>
+                    <a href="{% url 'users:notifications' %}" class="btn btn-sm btn-outline-info">
+                        {% trans "View All" %} 
+                        {% if unread_notifications.count %}
+                        <span class="badge bg-danger ms-1">{{ unread_notifications.count }}</span>
+                        {% endif %}
+                    </a>
+                </div>
+                <div class="card-body p-0">
+                    <div class="list-group list-group-flush">
+                        {% for notification in unread_notifications %}
+                        <div class="list-group-item list-group-item-action">
+                            <div class="d-flex w-100 justify-content-between align-items-center">
+                                <div>
+                                    <div class="d-flex align-items-center">
+                                        <div class="me-3">
+                                            {% if notification.notification_type == 'ORDER' %}
+                                            <span class="badge bg-primary p-2"><i class="fas fa-shopping-cart"></i></span>
+                                            {% elif notification.notification_type == 'PRODUCT' %}
+                                            <span class="badge bg-success p-2"><i class="fas fa-box"></i></span>
+                                            {% elif notification.notification_type == 'WALLET' %}
+                                            <span class="badge bg-warning p-2"><i class="fas fa-wallet"></i></span>
+                                            {% else %}
+                                            <span class="badge bg-info p-2"><i class="fas fa-bell"></i></span>
+                                            {% endif %}
+                                        </div>
+                                        <div>
+                                            <h6 class="mb-0">{{ notification.get_title|default:notification.title }}</h6>
+                                            <small class="text-muted">{{ notification.get_message|truncatechars:50 }}</small>
+                                        </div>
+                                    </div>
+                                </div>
+                                <small class="text-muted">{{ notification.created_at|timesince }} {% trans "ago" %}</small>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-bell-slash fa-2x text-muted mb-2"></i>
+                            <p class="text-muted">{% trans "No notifications" %}</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Low Stock Alert -->
+    {% if product_stats.low_stock > 0 or product_stats.out_of_stock > 0 %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="alert alert-warning alert-dismissible fade show" role="alert">
+                <div class="d-flex align-items-center">
+                    <i class="fas fa-exclamation-triangle fa-2x me-3"></i>
+                    <div>
+                        <strong>{% trans "Inventory Alert!" %}</strong>
+                        {% if product_stats.out_of_stock > 0 %}
+                        {{ product_stats.out_of_stock }} {% trans "products are out of stock." %}
+                        {% endif %}
+                        {% if product_stats.low_stock > 0 %}
+                        {{ product_stats.low_stock }} {% trans "products are running low on stock." %}
+                        {% endif %}
+                        <a href="{% url 'products:vendor_products' %}?stock=low" class="alert-link ms-2">
+                            {% trans "View Inventory" %}
+                        </a>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        </div>
+    </div>
+    {% endif %}
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // Initialize tooltips
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    tooltipTriggerList.map(function(tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+    
+    // Auto-refresh wallet balance every 30 seconds
+    function refreshWalletBalance() {
+        $.ajax({
+            url: '/wallet/api/balance/',
+            method: 'GET',
+            success: function(response) {
+                $('.wallet-card h2').text(response.balance.toFixed(3) + ' KD');
+                $('.wallet-card h5:first').text(response.total_earned.toFixed(3) + ' KD');
+            }
+        });
+    }
+    
+    // Refresh every 30 seconds
+    setInterval(refreshWalletBalance, 30000);
+});
+</script>
 {% endblock %}

@@ -1,0 +1,103 @@
+{% extends 'admin/base_site.html' %}
+{% load static i18n %}
+
+{% block content %}
+<div class="container-fluid">
+    <h2 class="mb-4"><i class="fas fa-coins me-2"></i>{% trans "Pending Payouts" %}</h2>
+    
+    <!-- Stats -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card text-white bg-warning">
+                <div class="card-body">
+                    <h5>{% trans "Pending Requests" %}</h5>
+                    <h2>{{ total_requests }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card text-white bg-primary">
+                <div class="card-body">
+                    <h5>{% trans "Total Pending Amount" %}</h5>
+                    <h2>KD {{ total_pending|floatformat:3 }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card text-white bg-info">
+                <div class="card-body">
+                    <h5>{% trans "Total Wallet Balance" %}</h5>
+                    <h2>KD {{ wallet_stats.total_balance|floatformat:3 }}</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Pending Withdrawals -->
+    <div class="card">
+        <div class="card-header">
+            <h5>{% trans "Pending Withdrawal Requests" %}</h5>
+        </div>
+        <div class="card-body">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>{% trans "User" %}</th>
+                        <th>{% trans "Amount" %}</th>
+                        <th>{% trans "Payment Method" %}</th>
+                        <th>{% trans "Date" %}</th>
+                        <th>{% trans "Actions" %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for withdrawal in pending_withdrawals %}
+                    <tr>
+                        <td>{{ withdrawal.wallet.user.email }}</td>
+                        <td><strong>KD {{ withdrawal.amount|floatformat:3 }}</strong></td>
+                        <td>{{ withdrawal.get_payment_method_display }}</td>
+                        <td>{{ withdrawal.created_at|date:"Y-m-d H:i" }}</td>
+                        <td>
+                            <button class="btn btn-sm btn-success" onclick="processPayout('{{ withdrawal.id }}', 'approve')">
+                                <i class="fas fa-check"></i> {% trans "Approve" %}
+                            </button>
+                            <button class="btn btn-sm btn-danger" onclick="processPayout('{{ withdrawal.id }}', 'reject')">
+                                <i class="fas fa-times"></i> {% trans "Reject" %}
+                            </button>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="text-center">{% trans "No pending withdrawal requests" %}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+function processPayout(withdrawalId, action) {
+    if (confirm('Are you sure you want to ' + action + ' this withdrawal?')) {
+        var form = document.createElement('form');
+        form.method = 'POST';
+        form.action = '/wallet/admin/process-payout/' + withdrawalId + '/';
+        
+        var csrfInput = document.createElement('input');
+        csrfInput.type = 'hidden';
+        csrfInput.name = 'csrfmiddlewaretoken';
+        csrfInput.value = '{{ csrf_token }}';
+        form.appendChild(csrfInput);
+        
+        var actionInput = document.createElement('input');
+        actionInput.type = 'hidden';
+        actionInput.name = 'action';
+        actionInput.value = action;
+        form.appendChild(actionInput);
+        
+        document.body.appendChild(form);
+        form.submit();
+    }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,224 @@
+<!-- templates/admin/orders/generate_invoice.html -->
+{% extends "admin/base_site.html" %}
+{% load i18n static %}
+
+{% block extrastyle %}
+{{ block.super }}
+<style>
+    .invoice-container {
+        max-width: 800px;
+        margin: 30px auto;
+        padding: 30px;
+        background: white;
+        box-shadow: 0 0 20px rgba(0,0,0,0.1);
+    }
+    .invoice-header {
+        text-align: center;
+        margin-bottom: 30px;
+        padding-bottom: 20px;
+        border-bottom: 2px solid #28a745;
+    }
+    .invoice-header h1 {
+        color: #28a745;
+        margin-bottom: 10px;
+    }
+    .order-info {
+        margin-bottom: 30px;
+    }
+    .order-info table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    .order-info th {
+        background: #f8f9fa;
+        padding: 10px;
+        text-align: left;
+    }
+    .order-info td {
+        padding: 10px;
+        border-bottom: 1px solid #dee2e6;
+    }
+    .items-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 20px 0;
+    }
+    .items-table th {
+        background: #28a745;
+        color: white;
+        padding: 12px;
+        text-align: left;
+    }
+    .items-table td {
+        padding: 12px;
+        border-bottom: 1px solid #dee2e6;
+    }
+    .items-table tr:hover {
+        background: #f8f9fa;
+    }
+    .total-row {
+        font-weight: bold;
+        background: #e9ecef;
+    }
+    .print-button {
+        text-align: center;
+        margin: 20px 0;
+    }
+    .print-button button {
+        background: #28a745;
+        color: white;
+        border: none;
+        padding: 12px 30px;
+        font-size: 16px;
+        border-radius: 5px;
+        cursor: pointer;
+    }
+    .print-button button:hover {
+        background: #218838;
+    }
+    @media print {
+        .print-button, .breadcrumbs, #header {
+            display: none;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="invoice-container" id="invoice">
+    <div class="invoice-header">
+        <h1>INVOICE</h1>
+        <h2>Foodplaas Marketplace</h2>
+        <p>Generated on: {% now "F j, Y H:i" %}</p>
+    </div>
+
+    <form method="post">
+        {% csrf_token %}
+        {% for order in orders %}
+        <div style="margin-bottom: 50px; {% if not forloop.last %}page-break-after: always;{% endif %}">
+            <h3 style="color: #28a745; border-bottom: 1px solid #28a745; padding-bottom: 5px;">
+                Order #{{ order.order_number }}
+            </h3>
+            
+            <div class="order-info">
+                <table>
+                    <tr>
+                        <th>{% trans "Customer" %}:</th>
+                        <td>{{ order.shipping_name|default:order.user.get_full_name|default:order.user.email }}</td>
+                        <th>{% trans "Email" %}:</th>
+                        <td>{{ order.email|default:order.user.email }}</td>
+                    </tr>
+                    <tr>
+                        <th>{% trans "Phone" %}:</th>
+                        <td>{{ order.phone|default:"-" }}</td>
+                        <th>{% trans "Date" %}:</th>
+                        <td>{{ order.created_at|date:"F j, Y" }}</td>
+                    </tr>
+                    <tr>
+                        <th>{% trans "Payment Method" %}:</th>
+                        <td>{{ order.get_payment_method_display }}</td>
+                        <th>{% trans "Payment Status" %}:</th>
+                        <td>{{ order.get_payment_status_display }}</td>
+                    </tr>
+                </table>
+            </div>
+
+            <div class="row">
+                <div style="float: left; width: 48%; margin-right: 4%;">
+                    <h4>{% trans "Shipping Address" %}</h4>
+                    <p>
+                        {{ order.shipping_name }}<br>
+                        {{ order.shipping_address }}<br>
+                        {{ order.shipping_city }}, {{ order.shipping_country }} {{ order.shipping_postal_code }}<br>
+                        {% if order.shipping_phone %}Tel: {{ order.shipping_phone }}{% endif %}
+                    </p>
+                </div>
+                <div style="float: left; width: 48%;">
+                    <h4>{% trans "Billing Address" %}</h4>
+                    <p>
+                        {{ order.billing_name|default:order.shipping_name }}<br>
+                        {{ order.billing_address|default:order.shipping_address }}<br>
+                        {{ order.billing_city|default:order.shipping_city }}, {{ order.billing_country|default:order.shipping_country }} {{ order.billing_postal_code|default:order.shipping_postal_code }}<br>
+                    </p>
+                </div>
+                <div style="clear: both;"></div>
+            </div>
+
+            <h4>{% trans "Order Items" %}</h4>
+            <table class="items-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>{% trans "Product" %}</th>
+                        <th>{% trans "SKU" %}</th>
+                        <th>{% trans "Quantity" %}</th>
+                        <th>{% trans "Unit Price" %}</th>
+                        <th>{% trans "Total" %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in order.items.all %}
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+                        <td>{{ item.product_name|default:item.product.name }}</td>
+                        <td>{{ item.sku|default:item.product.sku }}</td>
+                        <td>{{ item.quantity }}</td>
+                        <td>{{ item.unit_price|floatformat:3 }} KD</td>
+                        <td>{{ item.total_price|floatformat:3 }} KD</td>
+                    </tr>
+                    {% endfor %}
+                    <tr class="total-row">
+                        <td colspan="5" style="text-align: right;">{% trans "Subtotal" %}:</td>
+                        <td>{{ order.subtotal|floatformat:3 }} KD</td>
+                    </tr>
+                    <tr>
+                        <td colspan="5" style="text-align: right;">{% trans "Shipping" %}:</td>
+                        <td>{{ order.shipping_cost|floatformat:3 }} KD</td>
+                    </tr>
+                    <tr>
+                        <td colspan="5" style="text-align: right;">{% trans "Tax" %}:</td>
+                        <td>{{ order.tax_amount|floatformat:3 }} KD</td>
+                    </tr>
+                    {% if order.discount_amount > 0 %}
+                    <tr>
+                        <td colspan="5" style="text-align: right;">{% trans "Discount" %}:</td>
+                        <td>-{{ order.discount_amount|floatformat:3 }} KD</td>
+                    </tr>
+                    {% endif %}
+                    <tr class="total-row">
+                        <td colspan="5" style="text-align: right; font-size: 16px;">{% trans "TOTAL" %}:</td>
+                        <td style="font-size: 16px; color: #28a745;">{{ order.total|floatformat:3 }} KD</td>
+                    </tr>
+                </tbody>
+            </table>
+            
+            {% if order.admin_note %}
+            <div style="margin-top: 20px; padding: 10px; background: #f8f9fa; border-left: 4px solid #28a745;">
+                <strong>{% trans "Note" %}:</strong> {{ order.admin_note }}
+            </div>
+            {% endif %}
+            
+            <div style="margin-top: 30px; text-align: center;">
+                <p>{% trans "Thank you for shopping with Foodplaas!" %}</p>
+            </div>
+        </div>
+        {% endfor %}
+        
+        <input type="hidden" name="order_ids" value="{% for order in orders %}{{ order.id }}{% if not forloop.last %},{% endif %}{% endfor %}">
+        
+        <div class="print-button">
+            <button type="button" onclick="window.print()">{% trans "Print Invoice" %}</button>
+            <button type="submit" name="generate_pdf" style="background: #007bff;">{% trans "Generate PDF" %}</button>
+            <a href="/admin/orders/order/" class="button" style="background: #6c757d; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; margin-left: 10px;">{% trans "Back to Orders" %}</a>
+        </div>
+    </form>
+</div>
+
+<script>
+    // Auto-print dialog when page loads
+    window.onload = function() {
+        // Uncomment the next line if you want auto-print
+        // setTimeout(function() { window.print(); }, 500);
+    };
+</script>
+{% endblock %}

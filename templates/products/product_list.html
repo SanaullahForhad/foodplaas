@@ -12,7 +12,7 @@
         <!-- Sidebar Filters -->
         <div class="col-lg-3 mb-4">
             <div class="card">
-                <div class="card-header bg-primary text-white">
+                <div class="card-header bg-success text-white">
                     <h5 class="mb-0"><i class="fas fa-filter me-2"></i> {% trans "Filters" %}</h5>
                 </div>
                 <div class="card-body">
@@ -24,25 +24,28 @@
                         {% for category in categories %}
                         <a href="?category={{ category.slug }}" class="list-group-item list-group-item-action {% if request.GET.category == category.slug %}active{% endif %}">
                             {{ category.name }}
-                            <span class="badge bg-primary float-end">{{ category.product_count }}</span>
+                            <span class="badge bg-primary float-end">{{ category.products.count }}</span>
                         </a>
                         {% endfor %}
                     </div>
 
                     <hr>
 
-                    <h6 class="mb-3">{% trans "Price Range" %}</h6>
+                    <h6 class="mb-3">{% trans "Price Range (KD)" %}</h6>
                     <form method="get" id="price-filter">
+                        {% if request.GET.category %}
+                        <input type="hidden" name="category" value="{{ request.GET.category }}">
+                        {% endif %}
                         <div class="row g-2 mb-3">
                             <div class="col">
-                                <input type="number" class="form-control" name="min_price" placeholder="Min" step="0.001" value="{{ request.GET.min_price }}">
+                                <input type="number" class="form-control" name="min_price" placeholder="Min" step="0.001" min="0" value="{{ request.GET.min_price }}">
                             </div>
                             <div class="col">
-                                <input type="number" class="form-control" name="max_price" placeholder="Max" step="0.001" value="{{ request.GET.max_price }}">
+                                <input type="number" class="form-control" name="max_price" placeholder="Max" step="0.001" min="0" value="{{ request.GET.max_price }}">
                             </div>
                         </div>
-                        <button type="submit" class="btn btn-sm btn-primary w-100">
-                            {% trans "Apply Price Filter" %}
+                        <button type="submit" class="btn btn-sm btn-success w-100">
+                            <i class="fas fa-check me-1"></i> {% trans "Apply Price Filter" %}
                         </button>
                     </form>
 
@@ -50,12 +53,36 @@
 
                     <h6 class="mb-3">{% trans "Sort By" %}</h6>
                     <select class="form-select" onchange="window.location.href=this.value">
-                        <option value="?">{% trans "Default" %}</option>
-                        <option value="?sort=price_asc">{% trans "Price: Low to High" %}</option>
-                        <option value="?sort=price_desc">{% trans "Price: High to Low" %}</option>
-                        <option value="?sort=newest">{% trans "Newest First" %}</option>
-                        <option value="?sort=popular">{% trans "Most Popular" %}</option>
+                        <option value="?{% if request.GET.category %}&category={{ request.GET.category }}{% endif %}">{% trans "Default" %}</option>
+                        <option value="?sort=price_asc{% if request.GET.category %}&category={{ request.GET.category }}{% endif %}" {% if request.GET.sort == 'price_asc' %}selected{% endif %}>
+                            {% trans "Price: Low to High" %}
+                        </option>
+                        <option value="?sort=price_desc{% if request.GET.category %}&category={{ request.GET.category }}{% endif %}" {% if request.GET.sort == 'price_desc' %}selected{% endif %}>
+                            {% trans "Price: High to Low" %}
+                        </option>
+                        <option value="?sort=newest{% if request.GET.category %}&category={{ request.GET.category }}{% endif %}" {% if request.GET.sort == 'newest' %}selected{% endif %}>
+                            {% trans "Newest First" %}
+                        </option>
+                        <option value="?sort=popular{% if request.GET.category %}&category={{ request.GET.category }}{% endif %}" {% if request.GET.sort == 'popular' %}selected{% endif %}>
+                            {% trans "Most Popular" %}
+                        </option>
                     </select>
+
+                    <hr>
+
+                    <h6 class="mb-3">{% trans "B2B Options" %}</h6>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" id="bulkOnly" {% if request.GET.bulk %}checked{% endif %}>
+                        <label class="form-check-label" for="bulkOnly">
+                            {% trans "Bulk Orders Only" %}
+                        </label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="inStock" {% if request.GET.in_stock %}checked{% endif %}>
+                        <label class="form-check-label" for="inStock">
+                            {% trans "In Stock Only" %}
+                        </label>
+                    </div>
                 </div>
             </div>
         </div>
@@ -68,58 +95,127 @@
                     <form method="get" action="{% url 'products:product_search' %}">
                         <div class="input-group">
                             <input type="text" class="form-control" name="q" placeholder="{% trans 'Search products...' %}" value="{{ request.GET.q }}">
-                            <button class="btn btn-primary" type="submit">
-                                <i class="fas fa-search"></i>
+                            <button class="btn btn-success" type="submit">
+                                <i class="fas fa-search"></i> {% trans "Search" %}
                             </button>
                         </div>
                     </form>
                 </div>
             </div>
 
-            <!-- Products -->
-            <div class="row g-4">
+            <!-- Products Count -->
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <p class="mb-0">
+                    <strong>{{ products.paginator.count }}</strong> {% trans "products found" %}
+                </p>
+                <div class="btn-group" role="group">
+                    <button type="button" class="btn btn-outline-success btn-sm active" id="gridView">
+                        <i class="fas fa-th"></i>
+                    </button>
+                    <button type="button" class="btn btn-outline-success btn-sm" id="listView">
+                        <i class="fas fa-list"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Products Grid -->
+            <div class="row g-4" id="productsGrid">
                 {% for product in products %}
                 <div class="col-md-6 col-xl-4">
                     <div class="card product-card h-100">
-                        {% if product.images.first %}
-                        <div class="product-image p-3">
-                            <img src="{{ product.images.first.image.url }}" class="card-img-top" alt="{{ product.name }}">
-                            {% if product.discount_percentage > 0 %}
-                            <span class="product-discount">-{{ product.discount_percentage|floatformat:0 }}%</span>
-                            {% endif %}
-                        </div>
+                        <!-- Product Badges -->
+                        {% if product.is_featured %}
+                        <span class="product-badge bg-warning text-dark">{% trans "Featured" %}</span>
+                        {% endif %}
+                        {% if product.discount_percentage > 0 %}
+                        <div class="discount-badge">-{{ product.discount_percentage|floatformat:0 }}%</div>
                         {% endif %}
 
-                        <div class="card-body">
-                            <h6 class="card-title">{{ product.name }}</h6>
-                            <p class="card-text text-muted small mb-2">{{ product.category.name }}</p>
+                        <!-- Product Image -->
+                        <a href="{% url 'products:product_detail' product.slug %}">
+                            {% if product.image %}
+                            <img src="{{ product.image.url }}" class="card-img-top product-image" alt="{{ product.name }}" style="height: 200px; object-fit: contain;">
+                            {% else %}
+                            <div class="product-image d-flex align-items-center justify-content-center bg-light" style="height: 200px;">
+                                <i class="fas fa-image fa-3x text-muted"></i>
+                            </div>
+                            {% endif %}
+                        </a>
 
-                            <div class="d-flex justify-content-between align-items-center">
+                        <div class="card-body">
+                            <!-- Vendor -->
+                            <p class="card-text text-muted small mb-1">
+                                <i class="fas fa-store me-1"></i> {{ product.vendor.company_name|default:product.vendor.get_full_name }}
+                            </p>
+
+                            <!-- Product Name -->
+                            <h6 class="card-title">
+                                <a href="{% url 'products:product_detail' product.slug %}" class="text-decoration-none text-dark">
+                                    {{ product.name|truncatechars:40 }}
+                                </a>
+                            </h6>
+
+                            <!-- Rating -->
+                            <div class="d-flex align-items-center mb-2">
+                                <div class="text-warning me-2">
+                                    {% with rating=product.average_rating|default:0 %}
+                                    {% for i in "12345" %}
+                                        {% if forloop.counter <= rating %}
+                                        <i class="fas fa-star"></i>
+                                        {% elif forloop.counter <= rating|add:"0.5" %}
+                                        <i class="fas fa-star-half-alt"></i>
+                                        {% else %}
+                                        <i class="far fa-star"></i>
+                                        {% endif %}
+                                    {% endfor %}
+                                    {% endwith %}
+                                </div>
+                                <small class="text-muted">({{ product.review_count|default:0 }})</small>
+                            </div>
+
+                            <!-- Price -->
+                            <div class="d-flex justify-content-between align-items-center mb-2">
                                 <div>
-                                    <span class="product-price">{{ CURRENCY_SYMBOL }} {{ product.price }}</span>
+                                    <span class="product-price fs-5 fw-bold text-success">{{ product.price|floatformat:3 }} KD</span>
                                     {% if product.compare_price %}
-                                    <span class="product-old-price ms-2">{{ CURRENCY_SYMBOL }} {{ product.compare_price }}</span>
+                                    <span class="product-old-price text-muted ms-2"><del>{{ product.compare_price|floatformat:3 }} KD</del></span>
                                     {% endif %}
                                 </div>
-                                <span class="badge {% if product.stock_quantity > 10 %}bg-success{% elif product.stock_quantity > 0 %}bg-warning{% else %}bg-danger{% endif %}">
-                                    {% if product.stock_quantity > 10 %}{% trans "In Stock" %}{% elif product.stock_quantity > 0 %}{% trans "Low Stock" %}{% else %}{% trans "Out of Stock" %}{% endif %}
+                                <span class="badge {% if product.stock > 10 %}bg-success{% elif product.stock > 0 %}bg-warning{% else %}bg-danger{% endif %}">
+                                    {% if product.stock > 10 %}
+                                        {% trans "In Stock" %}
+                                    {% elif product.stock > 0 %}
+                                        {% trans "Low Stock" %}
+                                    {% else %}
+                                        {% trans "Out of Stock" %}
+                                    {% endif %}
                                 </span>
                             </div>
 
-                            <!-- Add to Cart Button -->
-                            <div class="mt-3 d-grid">
-                                <button class="btn btn-sm btn-primary add-to-cart-btn"
-                                        data-product-id="{{ product.id }}"
-                                        data-product-name="{{ product.name }}">
-                                    <i class="fas fa-cart-plus me-1"></i> {% trans "Add to Cart" %}
-                                </button>
+                            <!-- B2B Info -->
+                            <div class="mb-2">
+                                <small class="text-muted">
+                                    <i class="fas fa-box me-1"></i> {% trans "MOQ" %}: {{ product.minimum_order|default:"1" }} {{ product.get_unit_type_display }}
+                                </small>
                             </div>
 
-                            <div class="mt-2 d-grid">
-                                <a href="{% url 'products:product_detail' product.slug %}" class="btn btn-outline-primary btn-sm">
-                                    <i class="fas fa-eye me-1"></i> {% trans "View Details" %}
-                                </a>
-                            </div>
+                            <!-- Add to Cart Button -->
+                            {% if product.stock > 0 %}
+                            <button class="btn btn-sm btn-success w-100 mb-2 add-to-cart-btn"
+                                    data-product-id="{{ product.id }}"
+                                    data-product-name="{{ product.name }}">
+                                <i class="fas fa-cart-plus me-1"></i> {% trans "Add to Cart" %}
+                            </button>
+                            {% else %}
+                            <button class="btn btn-sm btn-secondary w-100 mb-2" disabled>
+                                <i class="fas fa-ban me-1"></i> {% trans "Out of Stock" %}
+                            </button>
+                            {% endif %}
+
+                            <!-- View Details -->
+                            <a href="{% url 'products:product_detail' product.slug %}" class="btn btn-outline-success btn-sm w-100">
+                                <i class="fas fa-eye me-1"></i> {% trans "View Details" %}
+                            </a>
                         </div>
                     </div>
                 </div>
@@ -127,12 +223,76 @@
                 <div class="col-12">
                     <div class="card">
                         <div class="card-body text-center py-5">
-                            <i class="fas fa-box-open fa-3x text-muted mb-3"></i>
+                            <i class="fas fa-box-open fa-4x text-muted mb-3"></i>
                             <h4>{% trans "No products found" %}</h4>
                             <p class="text-muted">{% trans "Try adjusting your search or filter criteria." %}</p>
-                            <a href="{% url 'products:product_list' %}" class="btn btn-primary">
-                                {% trans "Clear Filters" %}
+                            <a href="{% url 'products:product_list' %}" class="btn btn-success">
+                                <i class="fas fa-times me-1"></i> {% trans "Clear Filters" %}
                             </a>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- List View (Hidden by default) -->
+            <div class="row g-4" id="productsList" style="display: none;">
+                {% for product in products %}
+                <div class="col-12">
+                    <div class="card product-card">
+                        <div class="row g-0">
+                            <div class="col-md-3">
+                                <a href="{% url 'products:product_detail' product.slug %}">
+                                    {% if product.image %}
+                                    <img src="{{ product.image.url }}" class="img-fluid rounded-start" alt="{{ product.name }}" style="height: 150px; width: 100%; object-fit: contain;">
+                                    {% else %}
+                                    <div class="bg-light d-flex align-items-center justify-content-center" style="height: 150px;">
+                                        <i class="fas fa-image fa-3x text-muted"></i>
+                                    </div>
+                                    {% endif %}
+                                </a>
+                            </div>
+                            <div class="col-md-9">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between">
+                                        <div>
+                                            <h5 class="card-title">
+                                                <a href="{% url 'products:product_detail' product.slug %}" class="text-decoration-none text-dark">
+                                                    {{ product.name }}
+                                                </a>
+                                            </h5>
+                                            <p class="card-text text-muted small">{{ product.category.name }} | {{ product.vendor.company_name|default:product.vendor.get_full_name }}</p>
+                                        </div>
+                                        <div class="text-end">
+                                            <span class="fs-4 fw-bold text-success">{{ product.price|floatformat:3 }} KD</span>
+                                            {% if product.compare_price %}
+                                            <br><del class="text-muted">{{ product.compare_price|floatformat:3 }} KD</del>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                    <p class="card-text">{{ product.description|truncatechars:150 }}</p>
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <span class="badge {% if product.stock > 10 %}bg-success{% elif product.stock > 0 %}bg-warning{% else %}bg-danger{% endif %} me-2">
+                                                {{ product.stock }} {% trans "units available" %}
+                                            </span>
+                                            <span class="badge bg-info">{% trans "MOQ" %}: {{ product.minimum_order|default:"1" }} {{ product.get_unit_type_display }}</span>
+                                        </div>
+                                        <div>
+                                            {% if product.stock > 0 %}
+                                            <button class="btn btn-sm btn-success add-to-cart-btn"
+                                                    data-product-id="{{ product.id }}"
+                                                    data-product-name="{{ product.name }}">
+                                                <i class="fas fa-cart-plus me-1"></i> {% trans "Add to Cart" %}
+                                            </button>
+                                            {% endif %}
+                                            <a href="{% url 'products:product_detail' product.slug %}" class="btn btn-sm btn-outline-success">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -145,23 +305,29 @@
                 <ul class="pagination justify-content-center">
                     {% if products.has_previous %}
                     <li class="page-item">
-                        <a class="page-link" href="?page={{ products.previous_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.category %}&category={{ request.GET.category }}{% endif %}">
+                        <a class="page-link" href="?page={{ products.previous_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.category %}&category={{ request.GET.category }}{% endif %}{% if request.GET.sort %}&sort={{ request.GET.sort }}{% endif %}{% if request.GET.min_price %}&min_price={{ request.GET.min_price }}{% endif %}{% if request.GET.max_price %}&max_price={{ request.GET.max_price }}{% endif %}">
                             <i class="fas fa-chevron-left"></i>
                         </a>
                     </li>
                     {% endif %}
 
                     {% for i in products.paginator.page_range %}
-                    <li class="page-item {% if products.number == i %}active{% endif %}">
-                        <a class="page-link" href="?page={{ i }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.category %}&category={{ request.GET.category }}{% endif %}">
-                            {{ i }}
-                        </a>
-                    </li>
+                        {% if products.number == i %}
+                        <li class="page-item active">
+                            <span class="page-link">{{ i }}</span>
+                        </li>
+                        {% elif i > products.number|add:'-3' and i < products.number|add:'3' %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ i }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.category %}&category={{ request.GET.category }}{% endif %}{% if request.GET.sort %}&sort={{ request.GET.sort }}{% endif %}{% if request.GET.min_price %}&min_price={{ request.GET.min_price }}{% endif %}{% if request.GET.max_price %}&max_price={{ request.GET.max_price }}{% endif %}">
+                                {{ i }}
+                            </a>
+                        </li>
+                        {% endif %}
                     {% endfor %}
 
                     {% if products.has_next %}
                     <li class="page-item">
-                        <a class="page-link" href="?page={{ products.next_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.category %}&category={{ request.GET.category }}{% endif %}">
+                        <a class="page-link" href="?page={{ products.next_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.category %}&category={{ request.GET.category }}{% endif %}{% if request.GET.sort %}&sort={{ request.GET.sort }}{% endif %}{% if request.GET.min_price %}&min_price={{ request.GET.min_price }}{% endif %}{% if request.GET.max_price %}&max_price={{ request.GET.max_price }}{% endif %}">
                             <i class="fas fa-chevron-right"></i>
                         </a>
                     </li>
@@ -172,4 +338,48 @@
         </div>
     </div>
 </div>
+
+<script>
+$(document).ready(function() {
+    // Grid/List view toggle
+    $('#gridView').on('click', function() {
+        $('#productsGrid').show();
+        $('#productsList').hide();
+        $('#gridView').addClass('active');
+        $('#listView').removeClass('active');
+    });
+    
+    $('#listView').on('click', function() {
+        $('#productsGrid').hide();
+        $('#productsList').show();
+        $('#listView').addClass('active');
+        $('#gridView').removeClass('active');
+    });
+    
+    // Filter checkboxes
+    $('#bulkOnly, #inStock').on('change', function() {
+        var url = new URL(window.location.href);
+        if ($('#bulkOnly').is(':checked')) {
+            url.searchParams.set('bulk', 'true');
+        } else {
+            url.searchParams.delete('bulk');
+        }
+        if ($('#inStock').is(':checked')) {
+            url.searchParams.set('in_stock', 'true');
+        } else {
+            url.searchParams.delete('in_stock');
+        }
+        window.location.href = url.toString();
+    });
+    
+    // Preserve checkbox state
+    var urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.has('bulk')) {
+        $('#bulkOnly').prop('checked', true);
+    }
+    if (urlParams.has('in_stock')) {
+        $('#inStock').prop('checked', true);
+    }
+});
+</script>
 {% endblock %}

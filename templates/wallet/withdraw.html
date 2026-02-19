@@ -1,0 +1,102 @@
+{% extends 'base.html' %}
+{% load static i18n %}
+
+{% block title %}{% trans "Withdraw Funds - Foodplaas" %}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0"><i class="fas fa-hand-holding-usd me-2"></i>{% trans "Withdraw Funds" %}</h4>
+                </div>
+                <div class="card-body">
+                    <!-- Wallet Info -->
+                    <div class="alert alert-info">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <strong>{% trans "Available Balance" %}:</strong>
+                                <h3 class="text-success">KD {{ wallet.available_balance|floatformat:3 }}</h3>
+                            </div>
+                            <div class="col-md-6">
+                                <strong>{% trans "Minimum Withdrawal" %}:</strong>
+                                <h5>KD {{ wallet.min_withdrawal_limit|floatformat:3 }}</h5>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    {% if not wallet.can_withdraw %}
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        {% trans "You cannot withdraw at this time. Minimum withdrawal amount is KD" %} {{ wallet.min_withdrawal_limit|floatformat:3 }}
+                    </div>
+                    {% endif %}
+                    
+                    <form method="post" class="mt-4">
+                        {% csrf_token %}
+                        
+                        <div class="mb-3">
+                            <label class="form-label">{% trans "Withdrawal Amount (KD)" %}</label>
+                            <input type="number" name="amount" class="form-control" 
+                                   step="0.001" min="{{ wallet.min_withdrawal_limit }}" 
+                                   max="{{ wallet.available_balance }}" required
+                                   {% if not wallet.can_withdraw %}disabled{% endif %}>
+                            <small class="text-muted">{% trans "Enter amount between" %} {{ wallet.min_withdrawal_limit }} {% trans "and" %} {{ wallet.available_balance|floatformat:3 }}</small>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">{% trans "Payment Method" %}</label>
+                            <select name="payment_method" class="form-select" required {% if not wallet.can_withdraw %}disabled{% endif %}>
+                                <option value="">{% trans "Select Method" %}</option>
+                                <option value="BANK">{% trans "Bank Transfer" %}</option>
+                                <option value="KNET">{% trans "KNET" %}</option>
+                                <option value="CASH">{% trans "Cash Pickup" %}</option>
+                            </select>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">{% trans "Payment Details" %}</label>
+                            <textarea name="payment_details" class="form-control" rows="3" 
+                                      placeholder="{% trans 'Enter bank account details or payment instructions' %}"
+                                      {% if not wallet.can_withdraw %}disabled{% endif %} required></textarea>
+                        </div>
+                        
+                        <div class="mb-4 form-check">
+                            <input type="checkbox" class="form-check-input" id="confirm" required {% if not wallet.can_withdraw %}disabled{% endif %}>
+                            <label class="form-check-label" for="confirm">
+                                {% trans "I confirm that the above information is correct and I want to proceed with the withdrawal." %}
+                            </label>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between">
+                            <a href="{% url 'wallet:wallet_detail' %}" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left me-2"></i>{% trans "Back to Wallet" %}
+                            </a>
+                            <button type="submit" class="btn btn-primary" {% if not wallet.can_withdraw %}disabled{% endif %}>
+                                <i class="fas fa-paper-plane me-2"></i>{% trans "Submit Withdrawal Request" %}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Important Information -->
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>{% trans "Important Information" %}</h5>
+                </div>
+                <div class="card-body">
+                    <ul class="mb-0">
+                        <li>{% trans "Withdrawal requests are processed within 1-3 business days." %}</li>
+                        <li>{% trans "Bank transfers may take additional 1-2 business days." %}</li>
+                        <li>{% trans "You will receive email notification when your withdrawal is processed." %}</li>
+                        <li>{% trans "Minimum withdrawal amount is KD" %} {{ wallet.min_withdrawal_limit|floatformat:3 }}</li>
+                        <li>{% trans "Ensure your payment details are accurate to avoid delays." %}</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

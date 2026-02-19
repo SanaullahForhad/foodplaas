@@ -1,222 +1,395 @@
 # wallet/views.py
-from django.shortcuts import render, redirect
+from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
-from django.utils.translation import gettext as _
+from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib import messages
-from django.db.models import Sum
-from .models import Wallet, Transaction
-from datetime import datetime, timedelta
+from django.utils.translation import gettext as _
+from django.db.models import Q, Sum
+from django.utils import timezone
+from django.http import JsonResponse
+from decimal import Decimal
+import uuid
+
+from .models import Wallet, Transaction, WithdrawalRequest, CommissionPayment
+
 
 @login_required
 def wallet_detail(request):
-    """Wallet detail view"""
-    # Get or create wallet for user
+    """View wallet details and transaction history"""
     wallet, created = Wallet.objects.get_or_create(user=request.user)
-    
-    # Get transactions
-    transactions = Transaction.objects.filter(wallet=wallet).order_by('-created_at')[:10]
-    
-    # Get statistics
-    today = datetime.now().date()
-    week_ago = today - timedelta(days=7)
-    month_ago = today - timedelta(days=30)
-    
-    weekly_income = Transaction.objects.filter(
-        wallet=wallet,
-        transaction_type='credit',
-        created_at__date__gte=week_ago
-    ).aggregate(total=Sum('amount'))['total'] or 0
-    
-    monthly_income = Transaction.objects.filter(
-        wallet=wallet,
-        transaction_type='credit',
-        created_at__date__gte=month_ago
-    ).aggregate(total=Sum('amount'))['total'] or 0
+    transactions = wallet.get_transactions(limit=20)
     
     context = {
         'wallet': wallet,
         'transactions': transactions,
-        'weekly_income': weekly_income,
-        'monthly_income': monthly_income,
-        'today': today,
+        'balance': wallet.balance,
+        'total_earned': wallet.total_earned,
+        'total_withdrawn': wallet.total_withdrawn,
     }
-    
-    return render(request, 'wallet/dashboard.html', context)
+    return render(request, 'wallet/detail.html', context)
+
 
 @login_required
-def transaction_list(request):
-    """Transaction history"""
-    wallet, created = Wallet.objects.get_or_create(user=request.user)
-    
-    # Filter transactions
-    transactions = Transaction.objects.filter(wallet=wallet)
+def transaction_history(request):
+    """View transaction history with filters"""
+    wallet = get_object_or_404(Wallet, user=request.user)
+    transactions = wallet.transactions.all()
     
     # Filter by type
     transaction_type = request.GET.get('type')
-    if transaction_type in ['credit', 'debit']:
+    if transaction_type:
         transactions = transactions.filter(transaction_type=transaction_type)
     
-    # Filter by date
+    # Filter by date range
     date_from = request.GET.get('date_from')
     date_to = request.GET.get('date_to')
+    
     if date_from:
         transactions = transactions.filter(created_at__date__gte=date_from)
     if date_to:
         transactions = transactions.filter(created_at__date__lte=date_to)
     
-    # Order by date
-    transactions = transactions.order_by('-created_at')
-    
-    # Pagination (simple version)
-    page = int(request.GET.get('page', 1))
-    per_page = 20
-    start = (page - 1) * per_page
-    end = start + per_page
-    paginated_transactions = transactions[start:end]
-    
     context = {
-        'transactions': paginated_transactions,
-        'total_transactions': transactions.count(),
-        'page': page,
-        'transaction_type': transaction_type,
+        'wallet': wallet,
+        'transactions': transactions.order_by('-created_at'),
+        'transaction_types': Transaction.TRANSACTION_TYPES,
+        'filter_type': transaction_type,
         'date_from': date_from,
         'date_to': date_to,
     }
-    
     return render(request, 'wallet/transactions.html', context)
 
 @login_required
 def withdraw_request(request):
-    """Withdraw funds from wallet"""
-    wallet, created = Wallet.objects.get_or_create(user=request.user)
+    """Request withdrawal from wallet"""
+    wallet = get_object_or_404(Wallet, user=request.user)
     
     if request.method == 'POST':
         amount = request.POST.get('amount')
         payment_method = request.POST.get('payment_method')
         account_details = request.POST.get('account_details')
         
+        # Validation
+        if not amount or not payment_method or not account_details:
+            messages.error(request, _('All fields are required.'))
+            return redirect('wallet:withdraw_request')
+        
         try:
-            amount = float(amount)
-            
-            # Validate amount
+            amount = Decimal(amount)
             if amount <= 0:
-                messages.error(request, _('Amount must be greater than zero.'))
+                messages.error(request, _('Amount must be positive.'))
                 return redirect('wallet:withdraw_request')
             
             if amount > wallet.balance:
                 messages.error(request, _('Insufficient balance.'))
                 return redirect('wallet:withdraw_request')
             
-            if amount < 10:  # Minimum withdrawal
-                messages.error(request, _('Minimum withdrawal amount is 10 KD.'))
+            if amount < 1:
+                messages.error(request, _('Minimum withdrawal amount is 1 KD.'))
                 return redirect('wallet:withdraw_request')
             
-            # Create withdrawal transaction
-            transaction = Transaction.objects.create(
+            # Create withdrawal request
+            withdrawal = WithdrawalRequest.objects.create(
                 wallet=wallet,
                 amount=amount,
-                transaction_type='debit',
-                transaction_method=payment_method,
-                description=_('Withdrawal request'),
+                payment_method=payment_method,
+                account_details=account_details,
                 status='pending'
             )
             
-            # Update wallet balance
-            wallet.balance -= amount
-            wallet.save()
-            
             messages.success(request, _('Withdrawal request submitted successfully!'))
-            messages.info(request, _('Your request will be processed within 3-5 business days.'))
+            return redirect('wallet:withdrawal_detail', request_id=withdrawal.id)
             
-            return redirect('wallet:wallet_detail')
-            
-        except ValueError:
-            messages.error(request, _('Invalid amount specified.'))
+        except Exception as e:
+            messages.error(request, _('Error: ') + str(e))
             return redirect('wallet:withdraw_request')
     
     context = {
         'wallet': wallet,
-        'min_withdrawal': 10.000,
+        'payment_methods': WithdrawalRequest.PAYMENT_METHODS,
     }
+    return render(request, 'wallet/withdraw_request.html', context)
+
+
+@login_required
+def withdrawal_list(request):
+    """View user's withdrawal requests"""
+    wallet = get_object_or_404(Wallet, user=request.user)
+    withdrawals = wallet.withdrawal_requests.all().order_by('-created_at')
     
-    return render(request, 'wallet/withdraw.html', context)
+    # Filter by status
+    status = request.GET.get('status')
+    if status:
+        withdrawals = withdrawals.filter(status=status)
+    
+    context = {
+        'wallet': wallet,
+        'withdrawals': withdrawals,
+        'status_filter': status,
+    }
+    return render(request, 'wallet/withdrawal_list.html', context)
+
+
+@login_required
+def withdrawal_detail(request, request_id):
+    """View withdrawal request details"""
+    withdrawal = get_object_or_404(WithdrawalRequest, id=request_id, wallet__user=request.user)
+    
+    context = {
+        'withdrawal': withdrawal,
+    }
+    return render(request, 'wallet/withdrawal_detail.html', context)
+
+
+@login_required
+def cancel_withdrawal(request, request_id):
+    """Cancel a pending withdrawal request"""
+    withdrawal = get_object_or_404(WithdrawalRequest, id=request_id, wallet__user=request.user)
+    
+    if request.method == 'POST':
+        if withdrawal.can_cancel():
+            withdrawal.cancel()
+            messages.success(request, _('Withdrawal request cancelled successfully.'))
+        else:
+            messages.error(request, _('This withdrawal request cannot be cancelled.'))
+    
+    return redirect('wallet:withdrawal_list')
+
 
 @login_required
 def deposit_funds(request):
     """Deposit funds to wallet"""
-    wallet, created = Wallet.objects.get_or_create(user=request.user)
+    wallet = get_object_or_404(Wallet, user=request.user)
     
     if request.method == 'POST':
         amount = request.POST.get('amount')
         payment_method = request.POST.get('payment_method')
         
+        if not amount or not payment_method:
+            messages.error(request, _('Please provide amount and payment method.'))
+            return redirect('wallet:deposit_funds')
+        
         try:
-            amount = float(amount)
-            
-            # Validate amount
+            amount = Decimal(amount)
             if amount <= 0:
-                messages.error(request, _('Amount must be greater than zero.'))
+                messages.error(request, _('Amount must be positive.'))
                 return redirect('wallet:deposit_funds')
             
-            if amount < 5:  # Minimum deposit
-                messages.error(request, _('Minimum deposit amount is 5 KD.'))
-                return redirect('wallet:deposit_funds')
-            
-            # Create deposit transaction
+            # Here you would integrate with payment gateway
+            # For now, we'll just simulate a deposit
             transaction = Transaction.objects.create(
                 wallet=wallet,
                 amount=amount,
-                transaction_type='credit',
-                transaction_method=payment_method,
-                description=_('Deposit'),
-                status='pending'  # Will be approved when payment is confirmed
+                transaction_type='deposit',
+                description=f"Deposit via {payment_method}",
+                status='pending',
+                reference_id=f"DEP{timezone.now().timestamp()}"
             )
             
-            messages.success(request, _('Deposit request created!'))
-            messages.info(request, _('Please complete the payment to add funds to your wallet.'))
+            # Redirect to payment gateway or confirmation
+            messages.success(request, _('Deposit initiated. Please complete payment.'))
+            return redirect('wallet:transaction_list')
             
-            # Here you would typically redirect to payment gateway
-            # For now, we'll just show a message
-            
-            return redirect('wallet:wallet_detail')
-            
-        except ValueError:
-            messages.error(request, _('Invalid amount specified.'))
+        except Exception as e:
+            messages.error(request, _('Error: ') + str(e))
             return redirect('wallet:deposit_funds')
     
     context = {
         'wallet': wallet,
-        'min_deposit': 5.000,
     }
-    
     return render(request, 'wallet/deposit.html', context)
 
+
 @login_required
-def wallet_settings(request):
-    """Wallet settings"""
-    wallet, created = Wallet.objects.get_or_create(user=request.user)
+def deposit_callback(request):
+    """Callback from payment gateway"""
+    # This would handle payment gateway callback
+    # For now, just redirect to wallet
+    messages.success(request, _('Deposit completed successfully.'))
+    return redirect('wallet:wallet_detail')
+
+
+@login_required
+def commission_list(request):
+    """View commission payments"""
+    if not request.user.is_affiliate and not request.user.is_staff:
+        messages.error(request, _('Access denied.'))
+        return redirect('home')
     
-    if request.method == 'POST':
-        # Update wallet settings
-        auto_withdraw = request.POST.get('auto_withdraw') == 'on'
-        withdraw_threshold = request.POST.get('withdraw_threshold', 100)
-        default_payment_method = request.POST.get('default_payment_method')
-        
-        try:
-            withdraw_threshold = float(withdraw_threshold)
-            
-            wallet.auto_withdraw = auto_withdraw
-            wallet.withdraw_threshold = withdraw_threshold
-            wallet.default_payment_method = default_payment_method
-            wallet.save()
-            
-            messages.success(request, _('Wallet settings updated successfully!'))
-            
-        except ValueError:
-            messages.error(request, _('Invalid threshold amount.'))
+    commissions = CommissionPayment.objects.filter(affiliate=request.user).order_by('-created_at')
     
     context = {
-        'wallet': wallet,
+        'commissions': commissions,
+        'total_commission': commissions.aggregate(total=Sum('amount'))['total'] or 0,
     }
+    return render(request, 'wallet/commission_list.html', context)
+
+
+@login_required
+def get_balance(request):
+    """API endpoint to get current balance"""
+    try:
+        wallet = Wallet.objects.get(user=request.user)
+        return JsonResponse({
+            'success': True,
+            'balance': float(wallet.balance),
+            'formatted_balance': f"{wallet.balance:.3f} KD"
+        })
+    except Wallet.DoesNotExist:
+        return JsonResponse({
+            'success': False,
+            'error': 'Wallet not found'
+        }, status=404)
+
+
+@login_required
+def get_transactions_json(request):
+    """API endpoint to get recent transactions"""
+    try:
+        wallet = Wallet.objects.get(user=request.user)
+        transactions = wallet.get_transactions(limit=10)
+        
+        data = []
+        for t in transactions:
+            data.append({
+                'id': str(t.id),
+                'type': t.get_transaction_type_display(),
+                'amount': float(t.amount),
+                'formatted_amount': f"{t.amount:.3f} KD",
+                'status': t.status,
+                'description': t.description,
+                'created_at': t.created_at.isoformat(),
+            })
+        
+        return JsonResponse({
+            'success': True,
+            'transactions': data
+        })
+    except Wallet.DoesNotExist:
+        return JsonResponse({
+            'success': False,
+            'error': 'Wallet not found'
+        }, status=404)
+
+
+# ============ Admin Views ============
+
+@staff_member_required
+def admin_withdrawal_list(request):
+    """Admin view to manage withdrawal requests"""
+    withdrawals = WithdrawalRequest.objects.all().select_related('wallet__user').order_by('-created_at')
     
-    return render(request, 'wallet/settings.html', context)
+    # Filter by status
+    status = request.GET.get('status')
+    if status:
+        withdrawals = withdrawals.filter(status=status)
+    
+    context = {
+        'withdrawals': withdrawals,
+        'status_choices': WithdrawalRequest.STATUS_CHOICES,
+        'current_status': status,
+    }
+    return render(request, 'wallet/admin/withdrawal_list.html', context)
+
+
+@staff_member_required
+def process_withdrawal(request, request_id):
+    """Process a withdrawal request"""
+    withdrawal = get_object_or_404(WithdrawalRequest, id=request_id)
+    
+    if request.method == 'POST':
+        action = request.POST.get('action')
+        
+        if action == 'approve':
+            try:
+                withdrawal.approve(admin_user=request.user)
+                messages.success(request, _('Withdrawal request approved.'))
+            except Exception as e:
+                messages.error(request, str(e))
+        
+        elif action == 'reject':
+            reason = request.POST.get('rejection_reason', '')
+            withdrawal.reject(reason)
+            messages.success(request, _('Withdrawal request rejected.'))
+        
+        elif action == 'complete':
+            transaction_id = request.POST.get('transaction_id', '')
+            withdrawal.complete(transaction_id)
+            messages.success(request, _('Withdrawal marked as completed.'))
+        
+        elif action == 'process':
+            withdrawal.process()
+            messages.success(request, _('Withdrawal marked as processing.'))
+        
+        return redirect('wallet:admin_withdrawal_list')
+    
+    context = {
+        'withdrawal': withdrawal,
+    }
+    return render(request, 'wallet/admin/process_withdrawal.html', context)
+
+
+@staff_member_required
+def approve_withdrawal(request, request_id):
+    """Approve withdrawal request (alternative endpoint)"""
+    withdrawal = get_object_or_404(WithdrawalRequest, id=request_id)
+    
+    try:
+        withdrawal.approve(admin_user=request.user)
+        messages.success(request, _('Withdrawal request approved.'))
+    except Exception as e:
+        messages.error(request, str(e))
+    
+    return redirect('wallet:admin_withdrawal_list')
+
+
+@staff_member_required
+def reject_withdrawal(request, request_id):
+    """Reject withdrawal request"""
+    withdrawal = get_object_or_404(WithdrawalRequest, id=request_id)
+    
+    if request.method == 'POST':
+        reason = request.POST.get('reason', '')
+        withdrawal.reject(reason)
+        messages.success(request, _('Withdrawal request rejected.'))
+    
+    return redirect('wallet:admin_withdrawal_list')
+
+
+@staff_member_required
+def admin_payout_list(request):
+    """Admin view for pending payouts"""
+    pending_withdrawals = WithdrawalRequest.objects.filter(
+        status__in=['approved', 'processing']
+    ).select_related('wallet__user').order_by('-created_at')
+    
+    context = {
+        'pending_withdrawals': pending_withdrawals,
+        'total_amount': pending_withdrawals.aggregate(total=Sum('amount'))['total'] or 0,
+    }
+    return render(request, 'wallet/admin/payout_list.html', context)
+
+
+@staff_member_required
+def process_payouts(request):
+    """Process multiple payouts at once"""
+    if request.method == 'POST':
+        withdrawal_ids = request.POST.getlist('withdrawal_ids')
+        
+        if not withdrawal_ids:
+            messages.warning(request, _('No withdrawals selected.'))
+            return redirect('wallet:admin_payout_list')
+        
+        withdrawals = WithdrawalRequest.objects.filter(id__in=withdrawal_ids, status='approved')
+        success_count = 0
+        
+        for withdrawal in withdrawals:
+            try:
+                withdrawal.process()
+                success_count += 1
+            except:
+                continue
+        
+        messages.success(request, _(f'{success_count} withdrawal requests marked as processing.'))
+    
+    return redirect('wallet:admin_payout_list')

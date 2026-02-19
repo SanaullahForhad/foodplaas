@@ -1,0 +1,118 @@
+{% extends 'admin/base_site.html' %}
+{% load static i18n %}
+
+{% block content %}
+<div class="container-fluid">
+    <h2 class="mb-4"><i class="fas fa-truck me-2"></i>{% trans "Delivery Dashboard" %}</h2>
+    
+    <!-- Stats Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card text-white bg-primary">
+                <div class="card-body">
+                    <h5>{% trans "Total Orders" %}</h5>
+                    <h2>{{ total_orders }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-warning">
+                <div class="card-body">
+                    <h5>{% trans "Pending Delivery" %}</h5>
+                    <h2>{{ pending_delivery }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-info">
+                <div class="card-body">
+                    <h5>{% trans "Out for Delivery" %}</h5>
+                    <h2>{{ out_for_delivery }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-success">
+                <div class="card-body">
+                    <h5>{% trans "Delivered Today" %}</h5>
+                    <h2>{{ delivered_today }}</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Pending Deliveries -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5><i class="fas fa-clock me-2"></i>{% trans "Pending Deliveries" %}</h5>
+        </div>
+        <div class="card-body">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>{% trans "Order #" %}</th>
+                        <th>{% trans "Customer" %}</th>
+                        <th>{% trans "Address" %}</th>
+                        <th>{% trans "Status" %}</th>
+                        <th>{% trans "Actions" %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for order in pending_orders %}
+                    <tr>
+                        <td>{{ order.order_number }}</td>
+                        <td>{{ order.shipping_name }}</td>
+                        <td>{{ order.shipping_address }}, {{ order.shipping_city }}</td>
+                        <td>
+                            <span class="badge 
+                                {% if order.status == 'SHIPPED' %}bg-info
+                                {% elif order.status == 'PROCESSING' %}bg-warning
+                                {% endif %}">
+                                {{ order.get_status_display }}
+                            </span>
+                        </td>
+                        <td>
+                            <select class="form-select form-select-sm status-update" data-order-id="{{ order.id }}">
+                                <option value="">{% trans "Update Status" %}</option>
+                                <option value="PROCESSING">{% trans "Processing" %}</option>
+                                <option value="SHIPPED">{% trans "Shipped" %}</option>
+                                <option value="DELIVERED">{% trans "Delivered" %}</option>
+                            </select>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="text-center">{% trans "No pending deliveries" %}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+$(document).ready(function() {
+    $('.status-update').change(function() {
+        var orderId = $(this).data('order-id');
+        var status = $(this).val();
+        
+        if (status) {
+            $.ajax({
+                url: '/orders/delivery/update/' + orderId + '/',
+                method: 'POST',
+                data: {
+                    'status': status,
+                    'csrfmiddlewaretoken': '{{ csrf_token }}'
+                },
+                success: function(response) {
+                    if (response.success) {
+                        location.reload();
+                    }
+                }
+            });
+        }
+    });
+});
+</script>
+{% endblock %}

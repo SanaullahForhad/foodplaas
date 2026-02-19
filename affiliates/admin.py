@@ -1,6 +1,9 @@
-# affiliates/admin.py
+# affiliates/admin.py -
+
 from django.contrib import admin
-from .models import Referral, Commission, Withdrawal
+from django.utils.translation import gettext_lazy as _
+from django.utils import timezone
+from .models import Referral, Commission, Withdrawal, AffiliateSettings
 
 @admin.register(Referral)
 class ReferralAdmin(admin.ModelAdmin):
@@ -21,6 +24,13 @@ class ReferralAdmin(admin.ModelAdmin):
             'fields': ('created_at', 'updated_at')
         }),
     )
+    
+    actions = ['mark_as_purchased']
+    
+    def mark_as_purchased(self, request, queryset):
+        queryset.update(has_made_purchase=True, first_purchase_date=timezone.now())
+        self.message_user(request, f"{queryset.count()} referrals marked as purchased.")
+    mark_as_purchased.short_description = "Mark selected as purchased"
 
 @admin.register(Commission)
 class CommissionAdmin(admin.ModelAdmin):
@@ -46,7 +56,7 @@ class CommissionAdmin(admin.ModelAdmin):
     )
     
     actions = ['mark_as_paid', 'mark_as_rejected']
-    
+
     def mark_as_paid(self, request, queryset):
         for commission in queryset:
             commission.mark_as_paid()
@@ -79,14 +89,13 @@ class WithdrawalAdmin(admin.ModelAdmin):
     )
     
     actions = ['mark_as_processing', 'mark_as_completed', 'mark_as_rejected']
-    
+
     def mark_as_processing(self, request, queryset):
         queryset.update(status='processing')
         self.message_user(request, f"{queryset.count()} withdrawals marked as processing.")
     mark_as_processing.short_description = "Mark selected withdrawals as processing"
-    
+
     def mark_as_completed(self, request, queryset):
-        from django.utils import timezone
         queryset.update(status='completed', processed_at=timezone.now())
         self.message_user(request, f"{queryset.count()} withdrawals marked as completed.")
     mark_as_completed.short_description = "Mark selected withdrawals as completed"
@@ -95,3 +104,27 @@ class WithdrawalAdmin(admin.ModelAdmin):
         queryset.update(status='rejected')
         self.message_user(request, f"{queryset.count()} withdrawals marked as rejected.")
     mark_as_rejected.short_description = "Mark selected withdrawals as rejected"
+
+@admin.register(AffiliateSettings)
+class AffiliateSettingsAdmin(admin.ModelAdmin):
+    # ⚠️ গুরুত্বপূর্ণ: list_display ঠিক করুন - min_payout এর জায়গায় min_withdrawal_amount ব্যবহার করুন
+    list_display = ['id', 'commission_rate', 'min_withdrawal_amount', 'cookie_duration', 'is_active']
+    
+    fieldsets = (
+        ('Commission Settings', {
+            'fields': ('commission_rate',)
+        }),
+        ('Payout Settings', {
+            'fields': ('min_withdrawal_amount', 'cookie_duration', 'is_active')
+        }),
+        ('Timestamps', {
+            'fields': ('created_at', 'updated_at'),
+            'classes': ('collapse',)
+        }),
+    )
+    
+    readonly_fields = ['created_at', 'updated_at']
+    
+    def has_add_permission(self, request):
+        # Only allow one instance of AffiliateSettings
+        return not AffiliateSettings.objects.exists()

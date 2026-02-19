@@ -1,0 +1,138 @@
+{% extends 'base.html' %}
+{% load static i18n mathfilters %}
+
+{% block title %}{% trans "Withdraw Funds - Foodplaas" %}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row">
+        <!-- Sidebar -->
+        <div class="col-lg-3 mb-4">
+            <div class="card">
+                <div class="card-body text-center">
+                    <i class="fas fa-hand-holding-usd fa-4x text-warning mb-3"></i>
+                    <h5>{{ user.get_full_name }}</h5>
+                </div>
+                <div class="list-group list-group-flush">
+                    <a href="{% url 'affiliates:dashboard' %}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-tachometer-alt me-2"></i> {% trans "Dashboard" %}
+                    </a>
+                    <a href="{% url 'affiliates:referral_list' %}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-users me-2"></i> {% trans "My Referrals" %}
+                    </a>
+                    <a href="{% url 'affiliates:commission_list' %}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-coins me-2"></i> {% trans "Commissions" %}
+                    </a>
+                    <a href="{% url 'affiliates:withdraw' %}" class="list-group-item list-group-item-action active">
+                        <i class="fas fa-hand-holding-usd me-2"></i> {% trans "Withdraw Funds" %}
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Main Content -->
+        <div class="col-lg-9">
+            <!-- Available Balance Card -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-md-8">
+                            <h4>{% trans "Available Balance" %}</h4>
+                            <p class="text-muted">{% trans "Funds available for withdrawal" %}</p>
+                        </div>
+                        <div class="col-md-4">
+                            <h2 class="text-success text-end">KD {{ available_balance|floatformat:3 }}</h2>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Withdrawal Form -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-money-bill-wave me-2"></i>{% trans "Request Withdrawal" %}</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        <div class="mb-3">
+                            <label class="form-label">{% trans "Amount (KD)" %}</label>
+                            <input type="number" name="amount" class="form-control" 
+                                   step="0.001" min="10" max="{{ available_balance }}" required>
+                            <small class="text-muted">
+                                {% trans "Minimum withdrawal: KD 10.000" %}
+                            </small>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">{% trans "Payment Method" %}</label>
+                            <select name="payment_method" class="form-select" required>
+                                <option value="">{% trans "Select Payment Method" %}</option>
+                                <option value="bank">{% trans "Bank Transfer" %}</option>
+                                <option value="knet">{% trans "KNET" %}</option>
+                                <option value="cash">{% trans "Cash Pickup (Kuwait Only)" %}</option>
+                            </select>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">{% trans "Account Details" %}</label>
+                            <textarea name="account_details" class="form-control" rows="3" required
+                                      placeholder="{% trans 'Bank account number / KNET details / Instructions' %}"></textarea>
+                            <small class="text-muted">
+                                {% trans "Please provide complete details for the payment" %}
+                            </small>
+                        </div>
+                        
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle me-2"></i>
+                            {% trans "Withdrawals are processed within 3-5 business days." %}
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary" {% if available_balance < 10 %}disabled{% endif %}>
+                            <i class="fas fa-paper-plane me-2"></i>{% trans "Submit Withdrawal Request" %}
+                        </button>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Pending Withdrawals -->
+            {% if pending_withdrawals %}
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-clock me-2"></i>{% trans "Pending Withdrawals" %}</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>{% trans "Date" %}</th>
+                                    <th>{% trans "Amount" %}</th>
+                                    <th>{% trans "Payment Method" %}</th>
+                                    <th>{% trans "Status" %}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for withdrawal in pending_withdrawals %}
+                                <tr>
+                                    <td>{{ withdrawal.created_at|date:"Y-m-d" }}</td>
+                                    <td>KD {{ withdrawal.amount|floatformat:3 }}</td>
+                                    <td>{{ withdrawal.get_payment_method_display }}</td>
+                                    <td>
+                                        <span class="badge bg-warning text-dark">
+                                            {{ withdrawal.get_status_display }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

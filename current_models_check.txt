@@ -1,0 +1,550 @@
+# This is an auto-generated Django model module.
+# You'll have to do the following manually to clean this up:
+#   * Rearrange models' order
+#   * Make sure each model has one field with primary_key=True
+#   * Make sure each ForeignKey and OneToOneField has `on_delete` set to the desired behavior
+#   * Remove `managed = False` lines if you wish to allow Django to create, modify, and delete the table
+# Feel free to rename the models, but don't rename db_table values or field names.
+from django.db import models
+
+
+class AffiliatesAffiliatesettings(models.Model):
+    id = models.CharField(primary_key=True, max_length=32)
+    commission_rate = models.DecimalField(max_digits=10, decimal_places=5)  # max_digits and decimal_places have been guessed, as this database handles decimal fields as float
+    min_withdrawal_amount = models.DecimalField(max_digits=10, decimal_places=5)  # max_digits and decimal_places have been guessed, as this database handles decimal fields as float
+    cookie_duration = models.IntegerField()
+    is_active = models.BooleanField()
+    created_at = models.DateTimeField()
+    updated_at = models.DateTimeField()
+
+    class Meta:
+        managed = False
+        db_table = 'affiliates_affiliatesettings'
+
+
+class AffiliatesCommission(models.Model):
+    id = models.CharField(primary_key=True, max_length=32)
+    commission_amount = models.DecimalField(max_digits=10, decimal_places=5)  # max_digits and decimal_places have been guessed, as this database handles decimal fields as float
+    commission_rate = models.DecimalField(max_digits=10, decimal_places=5)  # max_digits and decimal_places have been guessed, as this database handles decimal fields as float
+    status = models.CharField(max_length=20)
+    description = models.TextField()
+    created_at = models.DateTimeField()
+    paid_at = models.DateTimeField(blank=True, null=True)
+    affiliate = models.ForeignKey('UsersUser', models.DO_NOTHING)
+    order = models.ForeignKey('OrdersOrder', models.DO_NOTHING, blank=True, null=True)
+    referral = models.ForeignKey('AffiliatesReferral', models.DO_NOTHING, blank=True, null=True)
+
+    class Meta:
+        managed = False
+        db_table = 'affiliates_commission'
+
+
+class AffiliatesReferral(models.Model):
+    id = models.CharField(primary_key=True, max_length=32)
+    referral_code = models.CharField(max_length=50)
+    has_made_purchase = models.BooleanField()
+    first_purchase_date = models.DateTimeField(blank=True, null=True)
+    created_at = models.DateTimeField()
+    updated_at = models.DateTimeField()
+    affiliate = models.ForeignKey('UsersUser', models.DO_NOTHING)
+    referred_user = models.ForeignKey('UsersUser', models.DO_NOTHING, related_name='affiliatesreferral_referred_user_set')
+
+    class Meta:
+        managed = False
+        db_table = 'affiliates_referral'
+        unique_together = (('affiliate', 'referred_user'),)
+
+
+class AffiliatesWithdrawal(models.Model):
+    id = models.CharField(primary_key=True, max_length=32)
+    amount = models.DecimalField(max_digits=10, decimal_places=5)  # max_digits and decimal_places have been guessed, as this database handles decimal fields as float
+    payment_method = models.CharField(max_length=50)
+    account_details = models.TextField()
+    status = models.CharField(max_length=20)
+    transaction_id = models.CharField(max_length=100)
+    notes = models.TextField()
+    created_at = models.DateTimeField()
+    processed_at = models.DateTimeField(blank=True, null=True)
+    affiliate = models.ForeignKey('UsersUser', models.DO_NOTHING)
+
+    class Meta:
+        managed = False
+        db_table = 'affiliates_withdrawal'
+
+
+class AnalyticsAffiliateperformance(models.Model):
+    id = models.CharField(primary_key=True, max_length=32)
+    date = models.DateField()
+    referrals = models.IntegerField()
+    orders = models.IntegerField()
+    revenue = models.DecimalField(max_digits=10, decimal_places=5)  # max_digits and decimal_places have been guessed, as this database handles decimal fields as float
+    commissions = models.DecimalField(max_digits=10, decimal_places=5)  # max_digits and decimal_places have been guessed, as this database handles decimal fields as float
+    withdrawals = models.DecimalField(max_digits=10, decimal_places=5)  # max_digits and decimal_places have been guessed, as this database handles decimal fields as float
+    conversion_rate = models.DecimalField(max_digits=10, decimal_places=5)  # max_digits and decimal_places have been guessed, as this database handles decimal fields as float
+    created_at = models.DateTimeField()
+    updated_at = models.DateTimeField()
+    affiliate = models.ForeignKey('UsersUser', models.DO_NOTHING)
+
+    class Meta:
+        managed = False
+        db_table = 'analytics_affiliateperformance'
+
+
+class AnalyticsProductperformance(models.Model):
+    id = models.CharField(primary_key=True, max_length=32)
+    date = models.DateField()
+    views = models.IntegerField()
+    clicks = models.IntegerField()
+    orders = models.IntegerField()
+    quantity_sold = models.IntegerField()
+    revenue = models.DecimalField(max_digits=10, decimal_places=5)  # max_digits and decimal_places have been guessed, as this database handles decimal fields as float
+    conversion_rate = models.DecimalField(max_digits=10, decimal_places=5)  # max_digits and decimal_places have been guessed, as this database handles decimal fields as float
+    created_at = models.DateTimeField()
+    updated_at = models.DateTimeField()
+    product = models.ForeignKey('ProductsProduct', models.DO_NOTHING)
+
+    class Meta:
+        managed = False
+        db_table = 'analytics_productperformance'
+
+
+class AnalyticsSalesanalytics(models.Model):
+    id = models.CharField(primary_key=True, max_length=32)
+    period_start = models.DateField()
+    period_end = models.DateField()
+    period_type = models.CharField(max_length=20)
+    total_orders = models.IntegerField()
+    total_products_sold = models.IntegerField()
+    total_revenue = models.DecimalField(max_digits=10, decimal_places=5)  # max_digits and decimal_places have been guessed, as this database handles decimal fields as float
+    average_order_value = models.DecimalField(max_digits=10, decimal_places=5)  # max_digits and decimal_places have been guessed, as this database handles decimal fields as float
+    new_customers = models.IntegerField()
+    returning_customers = models.IntegerField()
+    affiliate_commissions = models.DecimalField(max_digits=10, decimal_places=5)  # max_digits and decimal_places have been guessed, as this database handles decimal fields as float
+    total_affiliates = models.IntegerField()
+    active_affiliates = models.IntegerField()
+    total_vendors = models.IntegerField()
+    active_vendors = models.IntegerField()
+    vendor_sales = models.DecimalField(max_digits=10, decimal_places=5)  # max_digits and decimal_places have been guessed, as this database handles decimal fields as float
+    calculated_at = models.DateTimeField()
+
+    class Meta:
+        managed = False
+        db_table = 'analytics_salesanalytics'
+
+
+class AuthGroup(models.Model):
+    name = models.CharField(unique=True, max_length=150)
+
+    class Meta:
+        managed = False
+        db_table = 'auth_group'
+
+
+class AuthGroupPermissions(models.Model):
+    group = models.ForeignKey(AuthGroup, models.DO_NOTHING)
+    permission = models.ForeignKey('AuthPermission', models.DO_NOTHING)
+
+    class Meta:
+        managed = False
+        db_table = 'auth_group_permissions'
+        unique_together = (('group', 'permission'),)
+
+
+class AuthPermission(models.Model):
+    content_type = models.ForeignKey('DjangoContentType', models.DO_NOTHING)
+    codename = models.CharField(max_length=100)
+    name = models.CharField(max_length=255)
+
+    class Meta:
+        managed = False
+        db_table = 'auth_permission'
+        unique_together = (('content_type', 'codename'),)
+
+
+class DjangoAdminLog(models.Model):
+    object_id = models.TextField(blank=True, null=True)
+    object_repr = models.CharField(max_length=200)
+    action_flag = models.PositiveSmallIntegerField()
+    change_message = models.TextField()
+    content_type = models.ForeignKey('DjangoContentType', models.DO_NOTHING, blank=True, null=True)
+    user = models.ForeignKey('UsersUser', models.DO_NOTHING)
+    action_time = models.DateTimeField()
+
+    class Meta:
+        managed = False
+        db_table = 'django_admin_log'
+
+
+class DjangoContentType(models.Model):
+    app_label = models.CharField(max_length=100)
+    model = models.CharField(max_length=100)
+
+    class Meta:
+        managed = False
+        db_table = 'django_content_type'
+        unique_together = (('app_label', 'model'),)
+
+
+class DjangoMigrations(models.Model):
+    app = models.CharField(max_length=255)
+    name = models.CharField(max_length=255)
+    applied = models.DateTimeField()
+
+    class Meta:
+        managed = False
+        db_table = 'django_migrations'
+
+
+class DjangoSession(models.Model):
+    session_key = models.CharField(primary_key=True, max_length=40)
+    session_data = models.TextField()
+    expire_date = models.DateTimeField()
+
+    class Meta:
+        managed = False
+        db_table = 'django_session'
+
+
+class OrdersCart(models.Model):
+    session_key = models.CharField(unique=True, max_length=255, blank=True, null=True)
+    created_at = models.DateTimeField()
+    updated_at = models.DateTimeField()
+    user = models.OneToOneField('UsersUser', models.DO_NOTHING, blank=True, null=True)
+
+    class Meta:
+        managed = False
+        db_table = 'orders_cart'
+
+
+class OrdersCartitem(models.Model):
+    id = models.CharField(primary_key=True, max_length=32)
+    quantity = models.PositiveIntegerField()
+    price = models.DecimalField(max_digits=10, decimal_places=5)  # max_digits and decimal_places have been guessed, as this database handles decimal fields as float
+    created_at = models.DateTimeField()
+    cart = models.ForeignKey(OrdersCart, models.DO_NOTHING)
+    product = models.ForeignKey('ProductsProduct', models.DO_NOTHING)
+
+    class Meta:
+        managed = False
+        db_table = 'orders_cartitem'
+        unique_together = (('cart', 'product'),)
+
+
+class OrdersOrder(models.Model):
+    id = models.CharField(primary_key=True, max_length=32)
+    order_number = models.CharField(unique=True, max_length=20)
+    email = models.CharField(max_length=254)
+    phone = models.CharField(max_length=20)
+    shipping_name = models.CharField(max_length=100)
+    shipping_address = models.TextField()
+    shipping_city = models.CharField(max_length=100)
+    shipping_country = models.CharField(max_length=100)
+    shipping_postal_code = models.CharField(max_length=20)
+    billing_name = models.CharField(max_length=100)
+    billing_address = models.TextField()
+    billing_city = models.CharField(max_length=100)
+    billing_country = models.CharField(max_length=100)
+    billing_postal_code = models.CharField(max_length=20)
+    subtotal = models.DecimalField(max_digits=10, decimal_places=5)  # max_digits and decimal_places have been guessed, as this database handles decimal fields as float
+    tax_amount = models.DecimalField(max_digits=10, decimal_places=5)  # max_digits and decimal_places have been guessed, as this database handles decimal fields as float
+    shipping_cost = models.DecimalField(max_digits=10, decimal_places=5)  # max_digits and decimal_places have been guessed, as this database handles decimal fields as float
+    discount_amount = models.DecimalField(max_digits=10, decimal_places=5)  # max_digits and decimal_places have been guessed, as this database handles decimal fields as float
+    total = models.DecimalField(max_digits=10, decimal_places=5)  # max_digits and decimal_places have been guessed, as this database handles decimal fields as float
+    payment_method = models.CharField(max_length=50)
+    payment_status = models.CharField(max_length=20)
+    transaction_id = models.CharField(max_length=100)
+    status = models.CharField(max_length=20)
+    customer_note = models.TextField()
+    admin_note = models.TextField()
+    commission_percentage = models.DecimalField(max_digits=10, decimal_places=5)  # max_digits and decimal_places have been guessed, as this database handles decimal fields as float
+    commission_amount = models.DecimalField(max_digits=10, decimal_places=5)  # max_digits and decimal_places have been guessed, as this database handles decimal fields as float
+    created_at = models.DateTimeField()
+    updated_at = models.DateTimeField()
+    paid_at = models.DateTimeField(blank=True, null=True)
+    delivered_at = models.DateTimeField(blank=True, null=True)
+    affiliate = models.ForeignKey('UsersUser', models.DO_NOTHING, blank=True, null=True)
+    user = models.ForeignKey('UsersUser', models.DO_NOTHING, related_name='ordersorder_user_set')
+
+    class Meta:
+        managed = False
+        db_table = 'orders_order'
+
+
+class OrdersOrderitem(models.Model):
+    id = models.CharField(primary_key=True, max_length=32)
+    product_name = models.CharField(max_length=200)
+    sku = models.CharField(max_length=50)
+    unit_price = models.DecimalField(max_digits=10, decimal_places=5)  # max_digits and decimal_places have been guessed, as this database handles decimal fields as float
+    quantity = models.PositiveIntegerField()
+    total_price = models.DecimalField(max_digits=10, decimal_places=5)  # max_digits and decimal_places have been guessed, as this database handles decimal fields as float
+    shipped_quantity = models.PositiveIntegerField()
+    created_at = models.DateTimeField()
+    order = models.ForeignKey(OrdersOrder, models.DO_NOTHING)
+    product = models.ForeignKey('ProductsProduct', models.DO_NOTHING)
+    vendor = models.ForeignKey('UsersUser', models.DO_NOTHING)
+
+    class Meta:
+        managed = False
+        db_table = 'orders_orderitem'
+
+
+class ProductsCategory(models.Model):
+    id = models.CharField(primary_key=True, max_length=32)
+    name = models.CharField(max_length=100)
+    name_ar = models.CharField(max_length=100)
+    slug = models.CharField(unique=True, max_length=120)
+    description = models.TextField()
+    description_ar = models.TextField()
+    image = models.CharField(max_length=100, blank=True, null=True)
+    icon = models.CharField(max_length=50)
+    icon_upload = models.CharField(max_length=100, blank=True, null=True)
+    category_type = models.CharField(max_length=20)
+    meta_title = models.CharField(max_length=200)
+    meta_description = models.TextField()
+    is_active = models.BooleanField()
+    is_featured = models.BooleanField()
+    display_order = models.PositiveIntegerField()
+    created_at = models.DateTimeField()
+    updated_at = models.DateTimeField()
+    parent = models.ForeignKey('self', models.DO_NOTHING, blank=True, null=True)
+
+    class Meta:
+        managed = False
+        db_table = 'products_category'
+
+
+class ProductsProduct(models.Model):
+    id = models.CharField(primary_key=True, max_length=32)
+    name = models.CharField(max_length=200)
+    name_ar = models.CharField(max_length=200)
+    slug = models.CharField(unique=True, max_length=50)
+    description = models.TextField()
+    description_ar = models.TextField()
+    price = models.DecimalField(max_digits=10, decimal_places=5)  # max_digits and decimal_places have been guessed, as this database handles decimal fields as float
+    compare_at_price = models.DecimalField(max_digits=10, decimal_places=5, blank=True, null=True)  # max_digits and decimal_places have been guessed, as this database handles decimal fields as float
+    unit_type = models.CharField(max_length=20)
+    unit_value = models.DecimalField(max_digits=10, decimal_places=5)  # max_digits and decimal_places have been guessed, as this database handles decimal fields as float
+    minimum_order = models.PositiveIntegerField()
+    stock = models.PositiveIntegerField()
+    low_stock_threshold = models.PositiveIntegerField()
+    origin = models.CharField(max_length=100)
+    origin_ar = models.CharField(max_length=100)
+    brand = models.CharField(max_length=100)
+    model_number = models.CharField(max_length=100)
+    sku = models.CharField(unique=True, max_length=100)
+    tags = models.CharField(max_length=500)
+    image = models.CharField(max_length=100, blank=True, null=True)
+    status = models.CharField(max_length=20)
+    is_active = models.BooleanField()
+    is_featured = models.BooleanField()
+    featured_until = models.DateTimeField(blank=True, null=True)
+    commission_rate = models.DecimalField(max_digits=10, decimal_places=5)  # max_digits and decimal_places have been guessed, as this database handles decimal fields as float
+    affiliate_commission = models.DecimalField(max_digits=10, decimal_places=5)  # max_digits and decimal_places have been guessed, as this database handles decimal fields as float
+    view_count = models.PositiveIntegerField()
+    created_at = models.DateTimeField()
+    updated_at = models.DateTimeField()
+    category = models.ForeignKey(ProductsCategory, models.DO_NOTHING, blank=True, null=True)
+    vendor = models.ForeignKey('UsersUser', models.DO_NOTHING)
+
+    class Meta:
+        managed = False
+        db_table = 'products_product'
+
+
+class ProductsProductimage(models.Model):
+    id = models.CharField(primary_key=True, max_length=32)
+    image = models.CharField(max_length=100)
+    is_primary = models.BooleanField()
+    created_at = models.DateTimeField()
+    product = models.ForeignKey(ProductsProduct, models.DO_NOTHING)
+
+    class Meta:
+        managed = False
+        db_table = 'products_productimage'
+
+
+class ProductsProductreview(models.Model):
+    id = models.CharField(primary_key=True, max_length=32)
+    rating = models.PositiveSmallIntegerField()
+    title = models.CharField(max_length=200)
+    comment = models.TextField()
+    created_at = models.DateTimeField()
+    updated_at = models.DateTimeField()
+    is_verified_purchase = models.BooleanField()
+    product = models.ForeignKey(ProductsProduct, models.DO_NOTHING)
+    user = models.ForeignKey('UsersUser', models.DO_NOTHING)
+
+    class Meta:
+        managed = False
+        db_table = 'products_productreview'
+        unique_together = (('product', 'user'),)
+
+
+class UsersAddress(models.Model):
+    full_name = models.CharField(max_length=200)
+    phone = models.CharField(max_length=20)
+    email = models.CharField(max_length=254)
+    governorate = models.CharField(max_length=50)
+    area = models.CharField(max_length=100)
+    block = models.CharField(max_length=10)
+    street = models.CharField(max_length=100)
+    house = models.CharField(max_length=50)
+    building = models.CharField(max_length=100)
+    floor = models.CharField(max_length=10)
+    apartment = models.CharField(max_length=10)
+    additional_info = models.TextField()
+    is_default = models.BooleanField()
+    created_at = models.DateTimeField()
+    updated_at = models.DateTimeField()
+    user = models.ForeignKey('UsersUser', models.DO_NOTHING)
+
+    class Meta:
+        managed = False
+        db_table = 'users_address'
+
+
+class UsersNotification(models.Model):
+    id = models.CharField(primary_key=True, max_length=32)
+    title = models.CharField(max_length=200)
+    title_ar = models.CharField(max_length=200)
+    message = models.TextField()
+    message_ar = models.TextField()
+    is_read = models.BooleanField()
+    notification_type = models.CharField(max_length=50)
+    related_object_id = models.CharField(max_length=32, blank=True, null=True)
+    created_at = models.DateTimeField()
+    user = models.ForeignKey('UsersUser', models.DO_NOTHING)
+
+    class Meta:
+        managed = False
+        db_table = 'users_notification'
+
+
+class UsersUser(models.Model):
+    password = models.CharField(max_length=128)
+    is_superuser = models.BooleanField()
+    id = models.CharField(primary_key=True, max_length=32)
+    email = models.CharField(unique=True, max_length=254)
+    phone = models.CharField(max_length=20)
+    first_name = models.CharField(max_length=30)
+    last_name = models.CharField(max_length=30)
+    role = models.CharField(max_length=20)
+    is_active = models.BooleanField()
+    is_staff = models.BooleanField()
+    is_verified = models.BooleanField()
+    company_name = models.CharField(max_length=200)
+    company_registration = models.CharField(max_length=100)
+    tax_number = models.CharField(max_length=50)
+    affiliate_code = models.CharField(unique=True, max_length=20, blank=True, null=True)
+    referral_code = models.CharField(max_length=20)
+    date_joined = models.DateTimeField()
+    last_login = models.DateTimeField()
+
+    class Meta:
+        managed = False
+        db_table = 'users_user'
+
+
+class UsersUserGroups(models.Model):
+    user = models.ForeignKey(UsersUser, models.DO_NOTHING)
+    group = models.ForeignKey(AuthGroup, models.DO_NOTHING)
+
+    class Meta:
+        managed = False
+        db_table = 'users_user_groups'
+        unique_together = (('user', 'group'),)
+
+
+class UsersUserUserPermissions(models.Model):
+    user = models.ForeignKey(UsersUser, models.DO_NOTHING)
+    permission = models.ForeignKey(AuthPermission, models.DO_NOTHING)
+
+    class Meta:
+        managed = False
+        db_table = 'users_user_user_permissions'
+        unique_together = (('user', 'permission'),)
+
+
+class UsersUserprofile(models.Model):
+    avatar = models.CharField(max_length=100, blank=True, null=True)
+    address = models.TextField()
+    city = models.CharField(max_length=100)
+    country = models.CharField(max_length=100)
+    language = models.CharField(max_length=10)
+    date_of_birth = models.DateField(blank=True, null=True)
+    gender = models.CharField(max_length=10)
+    receive_email_notifications = models.BooleanField()
+    receive_sms_notifications = models.BooleanField()
+    created_at = models.DateTimeField()
+    updated_at = models.DateTimeField()
+    user = models.OneToOneField(UsersUser, models.DO_NOTHING)
+
+    class Meta:
+        managed = False
+        db_table = 'users_userprofile'
+
+
+class WalletCommissionpayment(models.Model):
+    id = models.CharField(primary_key=True, max_length=32)
+    amount = models.DecimalField(max_digits=10, decimal_places=5)  # max_digits and decimal_places have been guessed, as this database handles decimal fields as float
+    period_start = models.DateField()
+    period_end = models.DateField()
+    description = models.TextField()
+    created_at = models.DateTimeField()
+    affiliate = models.ForeignKey(UsersUser, models.DO_NOTHING)
+    transaction = models.OneToOneField('WalletTransaction', models.DO_NOTHING)
+    wallet = models.ForeignKey('WalletWallet', models.DO_NOTHING)
+
+    class Meta:
+        managed = False
+        db_table = 'wallet_commissionpayment'
+
+
+class WalletTransaction(models.Model):
+    id = models.CharField(primary_key=True, max_length=32)
+    transaction_type = models.CharField(max_length=20)
+    amount = models.DecimalField(max_digits=10, decimal_places=5)  # max_digits and decimal_places have been guessed, as this database handles decimal fields as float
+    description = models.TextField()
+    status = models.CharField(max_length=20)
+    reference_id = models.CharField(max_length=100)
+    metadata = models.JSONField()
+    created_at = models.DateTimeField()
+    completed_at = models.DateTimeField(blank=True, null=True)
+    wallet = models.ForeignKey('WalletWallet', models.DO_NOTHING)
+
+    class Meta:
+        managed = False
+        db_table = 'wallet_transaction'
+
+
+class WalletWallet(models.Model):
+    id = models.CharField(primary_key=True, max_length=32)
+    balance = models.DecimalField(max_digits=10, decimal_places=5)  # max_digits and decimal_places have been guessed, as this database handles decimal fields as float
+    total_earned = models.DecimalField(max_digits=10, decimal_places=5)  # max_digits and decimal_places have been guessed, as this database handles decimal fields as float
+    total_withdrawn = models.DecimalField(max_digits=10, decimal_places=5)  # max_digits and decimal_places have been guessed, as this database handles decimal fields as float
+    is_active = models.BooleanField()
+    created_at = models.DateTimeField()
+    updated_at = models.DateTimeField()
+    user = models.OneToOneField(UsersUser, models.DO_NOTHING)
+
+    class Meta:
+        managed = False
+        db_table = 'wallet_wallet'
+
+
+class WalletWithdrawalrequest(models.Model):
+    id = models.CharField(primary_key=True, max_length=32)
+    amount = models.DecimalField(max_digits=10, decimal_places=5)  # max_digits and decimal_places have been guessed, as this database handles decimal fields as float
+    payment_method = models.CharField(max_length=50)
+    account_details = models.TextField()
+    status = models.CharField(max_length=20)
+    admin_notes = models.TextField()
+    rejection_reason = models.TextField()
+    created_at = models.DateTimeField()
+    processed_at = models.DateTimeField(blank=True, null=True)
+    transaction = models.OneToOneField(WalletTransaction, models.DO_NOTHING, blank=True, null=True)
+    wallet = models.ForeignKey(WalletWallet, models.DO_NOTHING)
+
+    class Meta:
+        managed = False
+        db_table = 'wallet_withdrawalrequest'

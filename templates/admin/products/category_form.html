@@ -1,0 +1,273 @@
+{% extends 'admin/base_site.html' %}
+{% load static i18n %}
+
+{% block extrastyle %}
+{{ block.super }}
+<style>
+    .icon-preview {
+        font-size: 48px;
+        margin: 10px 0;
+        padding: 20px;
+        border: 1px solid #ddd;
+        border-radius: 5px;
+        text-align: center;
+        background: #f8f9fa;
+    }
+    .image-preview {
+        max-width: 200px;
+        max-height: 200px;
+        margin: 10px 0;
+        border: 1px solid #ddd;
+        border-radius: 5px;
+        padding: 5px;
+    }
+    .icon-selector {
+        max-height: 200px;
+        overflow-y: auto;
+        border: 1px solid #ddd;
+        border-radius: 5px;
+        padding: 10px;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(50px, 1fr));
+        gap: 10px;
+    }
+    .icon-option {
+        text-align: center;
+        padding: 10px;
+        border: 1px solid transparent;
+        border-radius: 5px;
+        cursor: pointer;
+    }
+    .icon-option:hover {
+        background: #f0f0f0;
+        border-color: #007bff;
+    }
+    .icon-option.selected {
+        background: #007bff;
+        color: white;
+    }
+    .icon-option i {
+        font-size: 24px;
+        display: block;
+        margin-bottom: 5px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-3">
+        <div class="col-md-8">
+            <h2>
+                {% if category %}
+                    <i class="fas fa-edit me-2"></i>{% trans "Edit Category" %}: {{ category.name }}
+                {% else %}
+                    <i class="fas fa-plus-circle me-2"></i>{% trans "Add New Category" %}
+                {% endif %}
+            </h2>
+        </div>
+        <div class="col-md-4 text-end">
+            <a href="{% url 'products:admin_category_list' %}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left me-2"></i>{% trans "Back to List" %}
+            </a>
+        </div>
+    </div>
+    
+    <div class="card">
+        <div class="card-body">
+            <form method="post" enctype="multipart/form-data" id="category-form">
+                {% csrf_token %}
+                
+                <!-- Basic Information -->
+                <h5 class="mb-3">{% trans "Basic Information" %}</h5>
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label">{% trans "Name (English)" %} *</label>
+                        <input type="text" name="name" class="form-control" required 
+                               value="{{ category.name|default:'' }}" id="name-input">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">{% trans "Name (Arabic)" %}</label>
+                        <input type="text" name="name_ar" class="form-control" 
+                               value="{{ category.name_ar|default:'' }}" dir="rtl">
+                    </div>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label">{% trans "Category Type" %} *</label>
+                        <select name="category_type" class="form-select" required>
+                            <option value="">{% trans "Select Type" %}</option>
+                            {% for type_value, type_label in category_types %}
+                            <option value="{{ type_value }}" {% if category.category_type == type_value %}selected{% endif %}>
+                                {{ type_label }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">{% trans "Parent Category" %}</label>
+                        <select name="parent" class="form-select">
+                            <option value="">{% trans "None (Top Level)" %}</option>
+                            {% for cat in categories %}
+                            <option value="{{ cat.id }}" {% if category.parent.id == cat.id %}selected{% endif %}>
+                                {{ cat.name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label">{% trans "Display Order" %}</label>
+                        <input type="number" name="display_order" class="form-control" 
+                               value="{{ category.display_order|default:0 }}" min="0">
+                        <small class="text-muted">{% trans "Lower numbers appear first" %}</small>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-check mt-4">
+                            <input type="checkbox" name="is_active" class="form-check-input" id="is-active"
+                                   {% if category.is_active or not category %}checked{% endif %}>
+                            <label class="form-check-label" for="is-active">{% trans "Active" %}</label>
+                        </div>
+                        <div class="form-check">
+                            <input type="checkbox" name="is_featured" class="form-check-input" id="is-featured"
+                                   {% if category.is_featured %}checked{% endif %}>
+                            <label class="form-check-label" for="is-featured">{% trans "Featured on Homepage" %}</label>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label">{% trans "Description (English)" %}</label>
+                    <textarea name="description" class="form-control" rows="3">{{ category.description|default:'' }}</textarea>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label">{% trans "Description (Arabic)" %}</label>
+                    <textarea name="description_ar" class="form-control" rows="3" dir="rtl">{{ category.description_ar|default:'' }}</textarea>
+                </div>
+                
+                <!-- Images & Icons -->
+                <h5 class="mb-3 mt-4">{% trans "Images & Icons" %}</h5>
+                
+                <div class="row">
+                    <div class="col-md-4">
+                        <label class="form-label">{% trans "Category Image" %}</label>
+                        <input type="file" name="image" class="form-control" accept="image/*">
+                        <small class="text-muted">{% trans "Recommended: 300x300px" %}</small>
+                        
+                        {% if category and category.image %}
+                        <div class="mt-2">
+                            <img src="{{ category.image.url }}" class="image-preview" alt="{{ category.name }}">
+                            <div class="form-check">
+                                <input type="checkbox" name="remove_image" class="form-check-input" id="remove-image">
+                                <label class="form-check-label text-danger" for="remove-image">{% trans "Remove image" %}</label>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="col-md-4">
+                        <label class="form-label">{% trans "Custom Icon Upload" %}</label>
+                        <input type="file" name="icon_upload" class="form-control" accept="image/*,.svg">
+                        <small class="text-muted">{% trans "SVG or PNG recommended" %}</small>
+                        
+                        {% if category and category.icon_upload %}
+                        <div class="mt-2">
+                            <img src="{{ category.icon_upload.url }}" class="image-preview" alt="{{ category.name }}">
+                            <div class="form-check">
+                                <input type="checkbox" name="remove_icon_upload" class="form-check-input" id="remove-icon-upload">
+                                <label class="form-check-label text-danger" for="remove-icon-upload">{% trans "Remove icon" %}</label>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="col-md-4">
+                        <label class="form-label">{% trans "Font Awesome Icon" %}</label>
+                        <input type="text" name="icon" class="form-control" id="icon-input" 
+                               value="{{ category.icon|default:'' }}" placeholder="e.g., fa-apple">
+                        <small class="text-muted">{% trans "Enter Font Awesome class name" %}</small>
+                        
+                        <div class="icon-preview" id="icon-preview">
+                            {% if category.icon %}
+                                <i class="fas {{ category.icon }}"></i>
+                            {% else %}
+                                <i class="fas fa-tag text-muted"></i>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="icon-selector">
+                            {% for icon in font_awesome_icons %}
+                            <div class="icon-option {% if category.icon == icon %}selected{% endif %}" 
+                                 onclick="selectIcon('{{ icon }}')">
+                                <i class="fas {{ icon }}"></i>
+                                <small>{{ icon }}</small>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- SEO Information -->
+                <h5 class="mb-3 mt-4">{% trans "SEO Information" %}</h5>
+                
+                <div class="mb-3">
+                    <label class="form-label">{% trans "Meta Title" %}</label>
+                    <input type="text" name="meta_title" class="form-control" 
+                           value="{{ category.meta_title|default:'' }}">
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label">{% trans "Meta Description" %}</label>
+                    <textarea name="meta_description" class="form-control" rows="2">{{ category.meta_description|default:'' }}</textarea>
+                </div>
+                
+                <!-- Form Actions -->
+                <div class="mt-4">
+                    <button type="submit" class="btn btn-success">
+                        <i class="fas fa-save me-2"></i>
+                        {% if category %}{% trans "Update Category" %}{% else %}{% trans "Create Category" %}{% endif %}
+                    </button>
+                    <a href="{% url 'products:admin_category_list' %}" class="btn btn-secondary ms-2">
+                        <i class="fas fa-times me-2"></i>{% trans "Cancel" %}
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% block extrajs %}
+<script>
+// Preview icon
+document.getElementById('icon-input').addEventListener('input', function(e) {
+    var preview = document.getElementById('icon-preview');
+    if (this.value) {
+        preview.innerHTML = '<i class="fas ' + this.value + '"></i>';
+    } else {
+        preview.innerHTML = '<i class="fas fa-tag text-muted"></i>';
+    }
+});
+
+// Select icon from grid
+function selectIcon(iconClass) {
+    document.getElementById('icon-input').value = iconClass;
+    document.getElementById('icon-preview').innerHTML = '<i class="fas ' + iconClass + '"></i>';
+    
+    // Update selected state
+    document.querySelectorAll('.icon-option').forEach(function(option) {
+        option.classList.remove('selected');
+    });
+    event.currentTarget.classList.add('selected');
+}
+
+// Auto-generate slug from name (optional - can be handled by model)
+document.getElementById('name-input').addEventListener('blur', function() {
+    // You can add AJAX call to check slug availability
+});
+</script>
+{% endblock %}
+{% endblock %}

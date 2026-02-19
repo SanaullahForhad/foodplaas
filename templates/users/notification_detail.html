@@ -1,0 +1,60 @@
+<!-- templates/users/notification_detail.html -->
+{% extends 'base.html' %}
+{% load static i18n %}
+
+{% block title %}{% trans "Notification" %} | Foodplaas{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h4 class="mb-0"><i class="fas fa-bell me-2"></i> {% trans "Notification Details" %}</h4>
+                </div>
+                <div class="card-body">
+                    <div class="mb-4">
+                        <div class="d-flex align-items-center mb-3">
+                            <div class="me-3">
+                                {% if notification.notification_type == 'ORDER' %}
+                                <span class="badge bg-primary p-3"><i class="fas fa-shopping-cart fa-2x"></i></span>
+                                {% elif notification.notification_type == 'PRODUCT' %}
+                                <span class="badge bg-success p-3"><i class="fas fa-box fa-2x"></i></span>
+                                {% elif notification.notification_type == 'WALLET' %}
+                                <span class="badge bg-warning p-3"><i class="fas fa-wallet fa-2x"></i></span>
+                                {% else %}
+                                <span class="badge bg-info p-3"><i class="fas fa-bell fa-2x"></i></span>
+                                {% endif %}
+                            </div>
+                            <div>
+                                <h3 class="mb-1">{{ notification.get_title }}</h3>
+                                <small class="text-muted">
+                                    <i class="fas fa-clock me-1"></i> 
+                                    {{ notification.created_at|date:"F d, Y h:i A" }}
+                                </small>
+                            </div>
+                        </div>
+                        
+                        <div class="border-top pt-4">
+                            <h6>{% trans "Message" %}:</h6>
+                            <p class="lead">{{ notification.get_message }}</p>
+                        </div>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between">
+                        <a href="{% url 'users:notifications' %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-arrow-left me-1"></i> {% trans "Back to Notifications" %}
+                        </a>
+                        
+                        {% if notification.related_object_id %}
+                        <a href="#" class="btn btn-success">
+                            <i class="fas fa-external-link-alt me-1"></i> {% trans "View Related" %}
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

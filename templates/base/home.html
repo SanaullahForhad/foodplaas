@@ -16,16 +16,16 @@
                     {% trans "Connecting businesses with the best grocery suppliers. Quality products, competitive prices, and reliable delivery." %}
                 </p>
                 <div class="d-flex gap-3">
-                    <a href="{% url 'products:product_list' %}" class="btn btn-accent btn-lg px-4">
+                    <a href="{% url 'products:product_list' %}" class="btn btn-warning btn-lg px-4">
                         <i class="fas fa-shopping-basket me-2"></i> {% trans "Shop Now" %}
                     </a>
-                    <a href="{% url 'vendor_register' %}" class="btn btn-outline-light btn-lg px-4">
+                    <a href="{% url 'users:register' %}?role=VENDOR" class="btn btn-outline-light btn-lg px-4">
                         <i class="fas fa-store me-2"></i> {% trans "Become a Vendor" %}
                     </a>
                 </div>
             </div>
             <div class="col-lg-6">
-                <img src="https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80" 
+                <img src="https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
                      class="img-fluid rounded shadow" alt="Grocery Marketplace">
             </div>
         </div>
@@ -36,99 +36,142 @@
 <section class="py-5">
     <div class="container">
         <h2 class="text-center mb-5">{% trans "Browse Categories" %}</h2>
+        
         <div class="row g-4">
-            <div class="col-md-4 col-lg-2">
-                <a href="{% url 'products:category_products' category_slug='grocery' %}" class="card category-card text-center border-0 shadow-sm text-decoration-none">
-                    <div class="card-body">
-                        <div class="category-icon mb-3">
-                            <i class="fas fa-shopping-cart fa-3x text-primary"></i>
+            {% if categories %}
+                {% for category in categories %}
+                <div class="col-md-4 col-lg-3">
+                    <a href="{% url 'products:category_detail' category.slug %}" class="card category-card text-center border-0 shadow-sm text-decoration-none">
+                        <div class="card-body">
+                            <div class="category-icon mb-3">
+                                {% if category.icon %}
+                                <i class="fas {{ category.icon }} fa-3x" style="color: #1A5D1A;"></i>
+                                {% else %}
+                                <i class="fas fa-tag fa-3x text-primary"></i>
+                                {% endif %}
+                            </div>
+                            <h5 class="card-title">{{ category.name }}</h5>
+                            <p class="text-muted small">{{ category.product_count }} {% trans "items" %}</p>
                         </div>
-                        <h5 class="card-title">{% trans "Grocery" %}</h5>
-                    </div>
-                </a>
-            </div>
-            <div class="col-md-4 col-lg-2">
-                <a href="{% url 'products:category_products' category_slug='vegetables' %}" class="card category-card text-center border-0 shadow-sm text-decoration-none">
-                    <div class="card-body">
-                        <div class="category-icon mb-3">
-                            <i class="fas fa-carrot fa-3x text-success"></i>
+                    </a>
+                </div>
+                {% endfor %}
+            {% else %}
+                <!-- স্ট্যাটিক ক্যাটাগরি (যদি ডাটাবেস খালি থাকে) -->
+                <div class="col-md-4 col-lg-2">
+                    <a href="{% url 'products:category_detail' 'grocery' %}" class="card category-card text-center border-0 shadow-sm text-decoration-none">
+                        <div class="card-body">
+                            <div class="category-icon mb-3">
+                                <i class="fas fa-shopping-cart fa-3x text-primary"></i>
+                            </div>
+                            <h5 class="card-title">{% trans "Grocery" %}</h5>
                         </div>
-                        <h5 class="card-title">{% trans "Vegetables" %}</h5>
-                    </div>
-                </a>
-            </div>
-            <div class="col-md-4 col-lg-2">
-                <a href="{% url 'products:category_products' category_slug='fruits' %}" class="card category-card text-center border-0 shadow-sm text-decoration-none">
-                    <div class="card-body">
-                        <div class="category-icon mb-3">
-                            <i class="fas fa-apple-alt fa-3x text-danger"></i>
+                    </a>
+                </div>
+                <div class="col-md-4 col-lg-2">
+                    <a href="{% url 'products:category_detail' 'vegetables' %}" class="card category-card text-center border-0 shadow-sm text-decoration-none">
+                        <div class="card-body">
+                            <div class="category-icon mb-3">
+                                <i class="fas fa-carrot fa-3x text-success"></i>
+                            </div>
+                            <h5 class="card-title">{% trans "Vegetables" %}</h5>
                         </div>
-                        <h5 class="card-title">{% trans "Fruits" %}</h5>
-                    </div>
-                </a>
-            </div>
-            <div class="col-md-4 col-lg-2">
-                <a href="{% url 'products:category_products' category_slug='dry-fruits' %}" class="card category-card text-center border-0 shadow-sm text-decoration-none">
-                    <div class="card-body">
-                        <div class="category-icon mb-3">
-                            <i class="fas fa-seedling fa-3x text-warning"></i>
+                    </a>
+                </div>
+                <div class="col-md-4 col-lg-2">
+                    <a href="{% url 'products:category_detail' 'fruits' %}" class="card category-card text-center border-0 shadow-sm text-decoration-none">
+                        <div class="card-body">
+                            <div class="category-icon mb-3">
+                                <i class="fas fa-apple-alt fa-3x text-danger"></i>
+                            </div>
+                            <h5 class="card-title">{% trans "Fruits" %}</h5>
                         </div>
-                        <h5 class="card-title">{% trans "Dry Fruits" %}</h5>
-                    </div>
-                </a>
-            </div>
-            <div class="col-md-4 col-lg-2">
-                <a href="{% url 'products:category_products' category_slug='fish-meat' %}" class="card category-card text-center border-0 shadow-sm text-decoration-none">
-                    <div class="card-body">
-                        <div class="category-icon mb-3">
-                            <i class="fas fa-fish fa-3x text-info"></i>
+                    </a>
+                </div>
+                <div class="col-md-4 col-lg-2">
+                    <a href="{% url 'products:category_detail' 'dry-fruits' %}" class="card category-card text-center border-0 shadow-sm text-decoration-none">
+                        <div class="card-body">
+                            <div class="category-icon mb-3">
+                                <i class="fas fa-seedling fa-3x text-warning"></i>
+                            </div>
+                            <h5 class="card-title">{% trans "Dry Fruits" %}</h5>
                         </div>
-                        <h5 class="card-title">{% trans "Fish & Meat" %}</h5>
-                    </div>
-                </a>
-            </div>
-            <div class="col-md-4 col-lg-2">
-                <a href="{% url 'products:category_products' category_slug='bakery' %}" class="card category-card text-center border-0 shadow-sm text-decoration-none">
-                    <div class="card-body">
-                        <div class="category-icon mb-3">
-                            <i class="fas fa-bread-slice fa-3x text-secondary"></i>
+                    </a>
+                </div>
+                <div class="col-md-4 col-lg-2">
+                    <a href="{% url 'products:category_detail' 'fish-meat' %}" class="card category-card text-center border-0 shadow-sm text-decoration-none">
+                        <div class="card-body">
+                            <div class="category-icon mb-3">
+                                <i class="fas fa-fish fa-3x text-info"></i>
+                            </div>
+                            <h5 class="card-title">{% trans "Fish & Meat" %}</h5>
                         </div>
-                        <h5 class="card-title">{% trans "Bakery" %}</h5>
-                    </div>
-                </a>
-            </div>
+                    </a>
+                </div>
+                <div class="col-md-4 col-lg-2">
+                    <a href="{% url 'products:category_detail' 'bakery' %}" class="card category-card text-center border-0 shadow-sm text-decoration-none">
+                        <div class="card-body">
+                            <div class="category-icon mb-3">
+                                <i class="fas fa-bread-slice fa-3x text-secondary"></i>
+                            </div>
+                            <h5 class="card-title">{% trans "Bakery" %}</h5>
+                        </div>
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+        
+        <div class="text-center mt-4">
+            <a href="{% url 'products:category_list' %}" class="btn btn-outline-primary">
+                {% trans "View All Categories" %} <i class="fas fa-arrow-right ms-2"></i>
+            </a>
         </div>
     </div>
 </section>
 
 <!-- Featured Products -->
+{% if featured_products %}
 <section class="py-5 bg-light">
     <div class="container">
         <div class="d-flex justify-content-between align-items-center mb-4">
             <h2>{% trans "Featured Products" %}</h2>
-            <a href="{% url 'products:product_list' %}" class="btn btn-primary">
+            <a href="{% url 'products:product_list' %}?featured=true" class="btn btn-primary">
                 {% trans "View All" %} <i class="fas fa-arrow-right ms-2"></i>
             </a>
         </div>
+        
         <div class="row g-4">
-            <!-- Sample Product Cards - In production, these would be dynamic -->
-            {% for i in "123456"|make_list %}
+            {% for product in featured_products %}
             <div class="col-md-6 col-lg-4 col-xl-3">
                 <div class="card product-card h-100">
-                    <div class="product-image p-3">
-                        <img src="https://images.unsplash.com/photo-1546069901-ba9599a7e63c?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80" 
+                    <div class="product-image p-3 position-relative">
+                        {% if product.images.first %}
+                        <img src="{{ product.images.first.image.url }}" class="card-img-top" alt="{{ product.name }}">
+                        {% else %}
+                        <img src="https://images.unsplash.com/photo-1546069901-ba9599a7e63c?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80"
                              class="card-img-top" alt="Product">
-                        <span class="product-discount">-15%</span>
+                        {% endif %}
+                        
+                        {% if product.discount_percentage > 0 %}
+                        <span class="product-discount">-{{ product.discount_percentage }}%</span>
+                        {% endif %}
                     </div>
+                    
                     <div class="card-body">
-                        <h5 class="card-title">{% trans "Fresh Organic Vegetables" %}</h5>
-                        <p class="card-text text-muted small">{% trans "Premium quality organic vegetables" %}</p>
+                        <h5 class="card-title">{{ product.name }}</h5>
+                        <p class="card-text text-muted small">{{ product.description|truncatechars:50 }}</p>
+                        
                         <div class="d-flex justify-content-between align-items-center">
                             <div>
-                                <span class="product-price">KD 2.500</span>
-                                <span class="product-old-price ms-2">KD 3.000</span>
+                                <span class="product-price">{{ CURRENCY_SYMBOL }} {{ product.price }}</span>
+                                {% if product.compare_at_price %}
+                                <span class="product-old-price ms-2">{{ CURRENCY_SYMBOL }} {{ product.compare_at_price }}</span>
+                                {% endif %}
                             </div>
-                            <button class="btn btn-sm btn-accent">
+                            
+                            <button class="btn btn-sm btn-success add-to-cart-btn" 
+                                    data-product-id="{{ product.id }}" 
+                                    data-product-name="{{ product.name }}">
                                 <i class="fas fa-cart-plus"></i>
                             </button>
                         </div>
@@ -139,21 +182,121 @@
         </div>
     </div>
 </section>
+{% endif %}
+
+<!-- New Products -->
+{% if new_products %}
+<section class="py-5">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2>{% trans "New Arrivals" %}</h2>
+            <a href="{% url 'products:product_list' %}?new=true" class="btn btn-primary">
+                {% trans "View All" %} <i class="fas fa-arrow-right ms-2"></i>
+            </a>
+        </div>
+        
+        <div class="row g-4">
+            {% for product in new_products %}
+            <div class="col-md-6 col-lg-4 col-xl-3">
+                <div class="card product-card h-100">
+                    <div class="product-image p-3">
+                        {% if product.images.first %}
+                        <img src="{{ product.images.first.image.url }}" class="card-img-top" alt="{{ product.name }}">
+                        {% else %}
+                        <img src="https://images.unsplash.com/photo-1546069901-ba9599a7e63c?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80"
+                             class="card-img-top" alt="Product">
+                        {% endif %}
+                    </div>
+                    
+                    <div class="card-body">
+                        <h5 class="card-title">{{ product.name }}</h5>
+                        <p class="card-text text-muted small">{{ product.description|truncatechars:50 }}</p>
+                        
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <span class="product-price">{{ CURRENCY_SYMBOL }} {{ product.price }}</span>
+                            </div>
+                            
+                            <button class="btn btn-sm btn-outline-success add-to-cart-btn" 
+                                    data-product-id="{{ product.id }}" 
+                                    data-product-name="{{ product.name }}">
+                                <i class="fas fa-cart-plus"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<!-- Special Deals -->
+{% if deals %}
+<section class="py-5 bg-light">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2 class="text-danger"><i class="fas fa-fire me-2"></i> {% trans "Special Deals" %}</h2>
+            <a href="{% url 'products:product_list' %}?deals=true" class="btn btn-danger">
+                {% trans "View All Deals" %} <i class="fas fa-arrow-right ms-2"></i>
+            </a>
+        </div>
+        
+        <div class="row g-4">
+            {% for product in deals %}
+            <div class="col-md-6 col-lg-3">
+                <div class="card product-card h-100 border-danger">
+                    <div class="product-image p-3 position-relative">
+                        {% if product.images.first %}
+                        <img src="{{ product.images.first.image.url }}" class="card-img-top" alt="{{ product.name }}">
+                        {% else %}
+                        <img src="https://images.unsplash.com/photo-1546069901-ba9599a7e63c?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80"
+                             class="card-img-top" alt="Product">
+                        {% endif %}
+                        
+                        <span class="product-discount">-{{ product.discount_percentage }}%</span>
+                    </div>
+                    
+                    <div class="card-body">
+                        <h5 class="card-title">{{ product.name }}</h5>
+                        <p class="card-text text-muted small">{{ product.description|truncatechars:40 }}</p>
+                        
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <span class="product-price text-danger">{{ CURRENCY_SYMBOL }} {{ product.price }}</span>
+                                <span class="product-old-price ms-2">{{ CURRENCY_SYMBOL }} {{ product.compare_at_price }}</span>
+                            </div>
+                            
+                            <button class="btn btn-sm btn-danger add-to-cart-btn" 
+                                    data-product-id="{{ product.id }}" 
+                                    data-product-name="{{ product.name }}">
+                                <i class="fas fa-cart-plus"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
 
 <!-- Stats Section -->
 <section class="py-5" style="background-color: #1A5D1A; color: white;">
     <div class="container">
         <div class="row text-center">
             <div class="col-md-3 col-6 mb-4">
-                <div class="stat-number display-4 fw-bold">100+</div>
+                <div class="stat-number display-4 fw-bold">{{ vendor_count|default:"100+" }}</div>
                 <div class="stat-label">{% trans "Vendors" %}</div>
             </div>
             <div class="col-md-3 col-6 mb-4">
-                <div class="stat-number display-4 fw-bold">5000+</div>
+                <div class="stat-number display-4 fw-bold">{{ product_count|default:"5000+" }}</div>
                 <div class="stat-label">{% trans "Products" %}</div>
             </div>
             <div class="col-md-3 col-6 mb-4">
-                <div class="stat-number display-4 fw-bold">1000+</div>
+                <div class="stat-number display-4 fw-bold">{{ client_count|default:"1000+" }}</div>
                 <div class="stat-label">{% trans "Business Clients" %}</div>
             </div>
             <div class="col-md-3 col-6 mb-4">
@@ -173,7 +316,7 @@
                 <p class="mb-4">{% trans "Join our network of trusted vendors and grow your business with us." %}</p>
             </div>
             <div class="col-lg-4 text-lg-end">
-                <a href="{% url 'vendor_register' %}" class="btn btn-primary btn-lg px-5">
+                <a href="{% url 'users:register' %}?role=VENDOR" class="btn btn-success btn-lg px-5">
                     <i class="fas fa-store me-2"></i> {% trans "Become a Vendor" %}
                 </a>
             </div>
@@ -202,11 +345,50 @@
 }
 
 .stat-number {
-    color: var(--accent-color);
+    color: #C1F24D; /* accent-color */
 }
 
 .hero-section {
     border-radius: 0 0 50px 50px;
+}
+
+.product-card {
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.product-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 25px rgba(0,0,0,0.1) !important;
+}
+
+.product-discount {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    background: #dc3545;
+    color: white;
+    padding: 5px 10px;
+    border-radius: 5px;
+    font-weight: bold;
+    font-size: 0.9rem;
+}
+
+.product-price {
+    font-size: 1.1rem;
+    font-weight: bold;
+    color: #28a745;
+}
+
+.product-old-price {
+    font-size: 0.9rem;
+    color: #999;
+    text-decoration: line-through;
+}
+
+/* RTL support for product discount */
+body[dir="rtl"] .product-discount {
+    left: auto;
+    right: 10px;
 }
 </style>
 {% endblock %}

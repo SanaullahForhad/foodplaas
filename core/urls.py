@@ -1,39 +1,31 @@
-# core/urls.py
+from django.contrib import admin
 from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
-from django.contrib import admin
-from products.views import home_page
+from django.views.generic import TemplateView
+from products.views import admin_dashboard
 
 urlpatterns = [
     # Admin
     path('admin/', admin.site.urls),
-
+    path('admin/dashboard/', admin_dashboard, name='admin_dashboard'),
+    
     # Home page
-    path('', home_page, name='home'),
-
-    # Language
-    path('i18n/', include('django.conf.urls.i18n')),
-
+    path('', TemplateView.as_view(template_name='base/home.html'), name='home'),
+    
     # Apps
+    path('users/', include('users.urls')),
     path('products/', include('products.urls')),
     path('orders/', include('orders.urls')),
-    path('users/', include('users.urls')),
     path('affiliates/', include('affiliates.urls')),
     path('wallet/', include('wallet.urls')),
     path('analytics/', include('analytics.urls')),
+    
+    # Authentication
+    path('auth/', include('django.contrib.auth.urls')),
 ]
 
-# Debug mode static and media files
+# Serve media files in development
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
     urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
-
-# Custom error handlers (if views exist)
-try:
-    from core.views import handler404, handler500
-    handler404 = handler404
-    handler500 = handler500
-except ImportError:
-    # Let Django use default error handlers
-    pass

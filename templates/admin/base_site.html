@@ -1,0 +1,168 @@
+{% extends "admin/base.html" %}
+{% load static i18n %}
+
+{% block title %}{{ title }} | {{ site_title|default:_('Foodplaas Admin') }}{% endblock %}
+
+{% block branding %}
+<h1 id="site-name">
+    <a href="{% url 'admin:index' %}">
+        <img src="{% static 'images/logo.png' %}" alt="Foodplaas" height="40" style="margin-right: 10px;">
+        {{ site_header|default:_('Foodplaas Administration') }}
+    </a>
+</h1>
+{% endblock %}
+
+{% block nav-global %}{% endblock %}
+
+{% block extrastyle %}
+{{ block.super }}
+<style>
+    :root {
+        --primary: #1A5D1A;
+        --secondary: #1A5D1A;
+        --accent: #C1F24D;
+        --primary-fg: #fff;
+        --body-fg: #333;
+        --body-bg: #fff;
+        --body-quiet-color: #666;
+        --body-loud-color: #000;
+        --header-color: #ffc;
+        --header-branding-color: #fff;
+        --header-bg: #1A5D1A;
+        --header-link-color: #fff;
+        --breadcrumbs-fg: #C1F24D;
+        --breadcrumbs-link-fg: #fff;
+        --breadcrumbs-bg: #0F3D0F;
+        --link-fg: #1A5D1A;
+        --link-hover-color: #0F3D0F;
+        --link-selected-fg: #C1F24D;
+        --hairline-color: #e8e8e8;
+        --border-color: #ccc;
+        --error-fg: #ba2121;
+        --message-success-bg: #dfd;
+        --message-warning-bg: #ffc;
+        --message-error-bg: #ffefef;
+        --darkened-bg: #f8f8f8;
+        --selected-bg: #e4e4e4;
+        --selected-row: #ffc;
+        --button-fg: #fff;
+        --button-bg: #1A5D1A;
+        --button-hover-bg: #0F3D0F;
+        --default-button-bg: #1A5D1A;
+        --default-button-hover-bg: #0F3D0F;
+        --close-button-bg: #888;
+        --close-button-hover-bg: #747474;
+        --delete-button-bg: #ba2121;
+        --delete-button-hover-bg: #a41515;
+        --object-tools-fg: #fff;
+        --object-tools-bg: #1A5D1A;
+        --object-tools-hover-bg: #0F3D0F;
+    }
+    
+    /* কাস্টম নেভিগেশন লিঙ্কের জন্য স্টাইল */
+    .custom-nav-link {
+        display: flex;
+        align-items: center;
+        padding: 10px 15px;
+        color: #fff;
+        text-decoration: none;
+        transition: all 0.3s;
+    }
+    
+    .custom-nav-link:hover {
+        background-color: #0F3D0F;
+    }
+    
+    .custom-nav-link i {
+        margin-right: 10px;
+        width: 20px;
+        text-align: center;
+    }
+    
+    #header {
+        background-color: var(--header-bg);
+        color: var(--header-color);
+    }
+    
+    #branding h1 {
+        color: var(--header-branding-color);
+    }
+    
+    #branding h1 a:link, #branding h1 a:visited {
+        color: var(--header-branding-color);
+    }
+    
+    .module caption {
+        background: var(--primary);
+    }
+    
+    div.breadcrumbs {
+        background: var(--breadcrumbs-bg);
+        color: var(--breadcrumbs-fg);
+    }
+    
+    div.breadcrumbs a {
+        color: var(--breadcrumbs-link-fg);
+    }
+    
+    .button, input[type=submit], input[type=button], .submit-row input, a.button {
+        background: var(--button-bg);
+    }
+    
+    .button:hover, input[type=submit]:hover, input[type=button]:hover {
+        background: var(--button-hover-bg);
+    }
+    
+    .button.default, input[type=submit].default, .submit-row input.default {
+        background: var(--default-button-bg);
+    }
+    
+    .button.default:hover, input[type=submit].default:hover {
+        background: var(--default-button-hover-bg);
+    }
+    
+    a:link, a:visited {
+        color: var(--link-fg);
+    }
+    
+    a:hover {
+        color: var(--link-hover-color);
+    }
+</style>
+{% endblock %}
+
+{% block nav-sidebar %}
+{% if user.is_active and user.is_staff %}
+<div id="nav-sidebar" class="app-{{ app_label }} module">
+    <div class="sidebar-header">
+        <h4>{% trans 'Navigation' %}</h4>
+    </div>
+    
+    <!-- কাস্টম মেনু আইটেম -->
+    <div class="custom-menu-items">
+        <a href="{% url 'products:admin_category_list' %}" class="custom-nav-link">
+            <i class="fas fa-tags"></i>
+            <span>{% trans 'Category Manager' %}</span>
+        </a>
+        <a href="{% url 'admin:index' %}" class="custom-nav-link">
+            <i class="fas fa-tachometer-alt"></i>
+            <span>{% trans 'Dashboard' %}</span>
+        </a>
+        <a href="{% url 'admin:users_user_changelist' %}" class="custom-nav-link">
+            <i class="fas fa-users"></i>
+            <span>{% trans 'Users' %}</span>
+        </a>
+        <a href="{% url 'admin:products_product_changelist' %}" class="custom-nav-link">
+            <i class="fas fa-box"></i>
+            <span>{% trans 'Products' %}</span>
+        </a>
+        <a href="{% url 'admin:orders_order_changelist' %}" class="custom-nav-link">
+            <i class="fas fa-shopping-cart"></i>
+            <span>{% trans 'Orders' %}</span>
+        </a>
+    </div>
+    
+    {{ block.super }}
+</div>
+{% endif %}
+{% endblock %}

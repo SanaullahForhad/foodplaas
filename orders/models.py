@@ -1,5 +1,6 @@
 from django.db import models
 from django.utils.translation import gettext_lazy as _
+from django.conf import settings
 from django.contrib.auth import get_user_model
 import uuid
 import random
@@ -145,35 +146,64 @@ class OrderItem(models.Model):
         return f"{self.quantity} x {self.product_name}"
 
 class Cart(models.Model):
-    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='carts', null=True, blank=True)
-    session_key = models.CharField(max_length=40, blank=True)
-
+    # আপনার existing fields...
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name='carts'
+    )
+    session_key = models.CharField(max_length=255, null=True, blank=True, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        verbose_name = _('cart')
-        verbose_name_plural = _('carts')
+        # এক ইউজারের জন্য একটিমাত্র কার্ট নিশ্চিত করুন
+        constraints = [
+            models.UniqueConstraint(
+                fields=['user'],
+                condition=models.Q(user__isnull=False),
+                name='unique_user_cart'
+            ),
+            models.UniqueConstraint(
+                fields=['session_key'],
+                condition=models.Q(session_key__isnull=False),
+                name='unique_session_cart'
+            ),
+        ]
 
     def __str__(self):
         if self.user:
             return f"Cart for {self.user.email}"
-        return f"Anonymous Cart {self.id}"
+        return f"Cart (Session: {self.session_key})"
+    
+    # ✅ এই মেথডটি যোগ করুন
+    def get_total(self):
+        """Calculate cart total"""
+        total = 0
+        for item in self.items.all():
+            total += item.get_total()
+        return total
+    
+    def get_item_count(self):
+        """Get total number of items in cart"""
+        return self.items.count()
+
 
 class CartItem(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     cart = models.ForeignKey(Cart, on_delete=models.CASCADE, related_name='items')
     product = models.ForeignKey('products.Product', on_delete=models.CASCADE)
-    quantity = models.PositiveIntegerField(_('quantity'), default=1)
-
+    quantity = models.PositiveIntegerField(default=1)
+    price = models.DecimalField(max_digits=10, decimal_places=3)  # Price at time of adding
     created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        verbose_name = _('cart item')
-        verbose_name_plural = _('cart items')
         unique_together = ['cart', 'product']
 
     def __str__(self):
         return f"{self.quantity} x {self.product.name}"
+
+    def get_total(self):
+        return self.quantity * self.price

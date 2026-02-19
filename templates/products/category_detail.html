@@ -1,0 +1,160 @@
+<!-- templates/products/category_detail.html -->
+{% extends 'base.html' %}
+{% load static i18n %}
+
+{% block title %}{{ category.name }} | Foodplaas{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Category Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'home' %}">{% trans "Home" %}</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'products:category_list' %}">{% trans "Categories" %}</a></li>
+                    {% if category.parent %}
+                    <li class="breadcrumb-item"><a href="{% url 'products:category_detail' category.parent.slug %}">{{ category.parent.name }}</a></li>
+                    {% endif %}
+                    <li class="breadcrumb-item active">{{ category.name }}</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <!-- Category Banner -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card bg-success text-white border-0 overflow-hidden">
+                <div class="row g-0">
+                    <div class="col-md-8">
+                        <div class="card-body p-4">
+                            <h1 class="display-5 mb-3">{{ category.name }}</h1>
+                            {% if category.name_ar %}
+                            <h2 class="h4 mb-3" dir="rtl">{{ category.name_ar }}</h2>
+                            {% endif %}
+                            <p class="lead mb-4">{{ category.description|default:'' }}</p>
+                            <div class="d-flex align-items-center">
+                                <span class="badge bg-light text-dark p-2 me-3">
+                                    <i class="fas fa-box me-1"></i> {{ product_count }} {% trans "Products" %}
+                                </span>
+                                {% if subcategories %}
+                                <span class="badge bg-light text-dark p-2">
+                                    <i class="fas fa-sitemap me-1"></i> {{ subcategories.count }} {% trans "Subcategories" %}
+                                </span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 d-none d-md-block">
+                        {% if category.image %}
+                        <img src="{{ category.image.url }}" alt="{{ category.name }}"
+                             class="img-fluid h-100 w-100" style="object-fit: cover;">
+                        {% else %}
+                        <div class="h-100 w-100 d-flex align-items-center justify-content-center">
+                            <i class="fas {{ category.icon|default:'fa-folder' }} fa-5x opacity-50"></i>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Subcategories -->
+    {% if subcategories %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <h3 class="h4 mb-3"><i class="fas fa-sitemap me-2"></i> {% trans "Subcategories" %}</h3>
+            <div class="row g-3">
+                {% for sub in subcategories %}
+                <div class="col-lg-2 col-md-3 col-6">
+                    <a href="{% url 'products:category_detail' sub.slug %}" class="text-decoration-none">
+                        <div class="card text-center h-100 border-0 shadow-sm">
+                            <div class="card-body p-3">
+                                {% if sub.icon_upload %}
+                                <img src="{{ sub.icon_upload.url }}" alt="{{ sub.name }}"
+                                     style="height: 40px; width: 40px; object-fit: contain;" class="mb-2">
+                                {% else %}
+                                <i class="fas {{ sub.icon|default:'fa-folder' }} fa-2x mb-2" style="color: #1A5D1A;"></i>
+                                {% endif %}
+                                <h6 class="card-title small mb-0">{{ sub.name }}</h6>
+                                <small class="text-muted">{{ sub.product_count }}</small>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Products Grid -->
+    <div class="row">
+        <div class="col-12">
+            <h3 class="h4 mb-3"><i class="fas fa-box me-2"></i> {% trans "Products in this Category" %}</h3>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        {% for product in products %}
+        <div class="col-xl-3 col-lg-4 col-md-6">
+            <div class="card h-100 product-card border-0 shadow-sm">
+                <a href="{% url 'products:product_detail' product.slug %}">
+                    {% if product.image %}
+                    <img src="{{ product.image.url }}" class="card-img-top" alt="{{ product.name }}"
+                         style="height: 200px; object-fit: cover;">
+                    {% else %}
+                    <div class="bg-light d-flex align-items-center justify-content-center" style="height: 200px;">
+                        <i class="fas fa-image fa-3x text-muted"></i>
+                    </div>
+                    {% endif %}
+                </a>
+                <div class="card-body">
+                    <h6 class="card-title">
+                        <a href="{% url 'products:product_detail' product.slug %}" class="text-decoration-none text-dark">
+                            {{ product.name|truncatechars:40 }}
+                        </a>
+                    </h6>
+                    <p class="text-muted small mb-2">{{ product.category.name }}</p>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="fw-bold text-success">{{ product.price|floatformat:3 }} KD</span>
+                        {% if user.is_authenticated %}
+                        <button class="btn btn-sm btn-success add-to-cart-btn"
+                                data-product-id="{{ product.id }}"
+                                data-product-name="{{ product.name }}">
+                            <i class="fas fa-cart-plus"></i>
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12 text-center py-5">
+            <i class="fas fa-box-open fa-4x text-muted mb-3"></i>
+            <h5>{% trans "No products available in this category" %}</h5>
+            <p class="text-muted">{% trans "Check back later for new arrivals" %}</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<style>
+    .product-card {
+        transition: transform 0.3s, box-shadow 0.3s;
+    }
+    .product-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 30px rgba(0,0,0,0.1) !important;
+    }
+    .product-card:hover .card-img-top {
+        transform: scale(1.05);
+        transition: transform 0.5s;
+    }
+    .card-img-top {
+        transition: transform 0.5s;
+    }
+</style>
+{% endblock %}

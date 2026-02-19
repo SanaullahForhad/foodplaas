@@ -1,0 +1,85 @@
+<!-- templates/users/analytics_dashboard.html -->
+{% extends 'base.html' %}
+{% load static i18n humanize %}
+
+{% block title %}{% trans "Analytics Dashboard" %} | Foodplaas{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1 class="h2"><i class="fas fa-chart-line me-2"></i> {% trans "Analytics Dashboard" %}</h1>
+            <p class="text-muted">{% trans "Track your store performance and user activity" %}</p>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-primary h-100">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col">
+                            <div class="text-xs fw-bold text-primary mb-1">{% trans "Total Users" %}</div>
+                            <div class="h5 mb-0 fw-bold">{{ summary.total_users|default:"0" }}</div>
+                        </div>
+                        <div class="col-auto"><i class="fas fa-users fa-2x text-primary"></i></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-success h-100">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col">
+                            <div class="text-xs fw-bold text-success mb-1">{% trans "Active Users" %}</div>
+                            <div class="h5 mb-0 fw-bold">{{ summary.active_users|default:"0" }}</div>
+                        </div>
+                        <div class="col-auto"><i class="fas fa-user-check fa-2x text-success"></i></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-info h-100">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col">
+                            <div class="text-xs fw-bold text-info mb-1">{% trans "Total Orders" %}</div>
+                            <div class="h5 mb-0 fw-bold">{{ summary.total_orders|default:"0" }}</div>
+                        </div>
+                        <div class="col-auto"><i class="fas fa-shopping-cart fa-2x text-info"></i></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-warning h-100">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col">
+                            <div class="text-xs fw-bold text-warning mb-1">{% trans "Total Revenue" %}</div>
+                            <div class="h5 mb-0 fw-bold">{{ summary.total_revenue|floatformat:3 }} KD</div>
+                        </div>
+                        <div class="col-auto"><i class="fas fa-dollar-sign fa-2x text-warning"></i></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Placeholder Content -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body text-center py-5">
+                    <i class="fas fa-chart-pie fa-4x text-muted mb-3"></i>
+                    <h4>{% trans "Analytics Coming Soon" %}</h4>
+                    <p class="text-muted">{% trans "Detailed analytics and reports will be available shortly." %}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

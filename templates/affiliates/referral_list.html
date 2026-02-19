@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+{% load static i18n %}
+
+{% block title %}{% trans "My Referrals - Foodplaas" %}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row">
+        <!-- Sidebar -->
+        <div class="col-lg-3 mb-4">
+            <div class="card">
+                <div class="card-body text-center">
+                    <i class="fas fa-user-friends fa-4x text-warning mb-3"></i>
+                    <h5>{{ user.get_full_name }}</h5>
+                </div>
+                <div class="list-group list-group-flush">
+                    <a href="{% url 'affiliates:dashboard' %}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-tachometer-alt me-2"></i> {% trans "Dashboard" %}
+                    </a>
+                    <a href="{% url 'affiliates:referral_list' %}" class="list-group-item list-group-item-action active">
+                        <i class="fas fa-users me-2"></i> {% trans "My Referrals" %}
+                    </a>
+                    <a href="{% url 'affiliates:commission_list' %}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-coins me-2"></i> {% trans "Commissions" %}
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Main Content -->
+        <div class="col-lg-9">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0"><i class="fas fa-users me-2"></i>{% trans "My Referrals" %}</h4>
+                </div>
+                <div class="card-body">
+                    {% if referrals %}
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>{% trans "Referred User" %}</th>
+                                    <th>{% trans "Date Joined" %}</th>
+                                    <th>{% trans "Status" %}</th>
+                                    <th>{% trans "Commission Rate" %}</th>
+                                    <th>{% trans "Total Orders" %}</th>
+                                    <th>{% trans "Total Commission" %}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for referral in referrals %}
+                                <tr>
+                                    <td>{{ referral.referred_user.email }}</td>
+                                    <td>{{ referral.created_at|date:"Y-m-d" }}</td>
+                                    <td>
+                                        <span class="badge {% if referral.is_active %}bg-success{% else %}bg-danger{% endif %}">
+                                            {% if referral.is_active %}{% trans "Active" %}{% else %}{% trans "Inactive" %}{% endif %}
+                                        </span>
+                                    </td>
+                                    <td>{{ referral.commission_rate }}%</td>
+                                    <td>{{ referral.referred_user.orders.count }}</td>
+                                    <td class="fw-bold text-success">KD {{ referral.referred_user.orders.all|length|default:0 }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-users fa-4x text-muted mb-3"></i>
+                        <h5>{% trans "No referrals yet" %}</h5>
+                        <p class="text-muted">{% trans "Start sharing your affiliate link to earn commissions!" %}</p>
+                        <button class="btn btn-primary" onclick="copyReferralLink()">
+                            <i class="fas fa-copy me-2"></i>{% trans "Copy Referral Link" %}
+                        </button>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function copyReferralLink() {
+    var copyText = "{{ request.scheme }}://{{ request.get_host }}/register/?ref={{ user.affiliate_code }}";
+    navigator.clipboard.writeText(copyText).then(function() {
+        alert("{% trans 'Referral link copied to clipboard!' %}");
+    });
+}
+</script>
+{% endblock %}

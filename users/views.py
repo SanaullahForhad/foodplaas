@@ -11,6 +11,8 @@ from django.contrib.auth import update_session_auth_hash
 import random
 import string
 import csv
+from django.db.models import F
+from django.db import models
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
 from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph
@@ -18,6 +20,8 @@ from reportlab.lib.styles import getSampleStyleSheet
 from django.utils import timezone
 from datetime import timedelta
 from products.models import Product
+from django.contrib.auth.decorators import user_passes_test
+
 
 # Import models
 User = get_user_model()
@@ -353,6 +357,34 @@ def affiliate_register(request):
     return render(request, 'users/affiliate_register.html')
 
 @login_required
+def referral_list(request):
+    """Display user's referrals"""
+    if not request.user.is_affiliate and not request.user.is_staff:
+        messages.error(request, _('You are not authorized to view referrals.'))
+        return redirect('home')
+    
+    from affiliates.models import Referral
+    
+    if request.user.is_staff:
+        referrals = Referral.objects.all().select_related('affiliate', 'referred_user').order_by('-created_at')
+    else:
+        referrals = Referral.objects.filter(affiliate=request.user).select_related('referred_user').order_by('-created_at')
+    
+    # Statistics
+    total_referrals = referrals.count()
+    active_referrals = referrals.filter(has_made_purchase=True).count()
+    pending_referrals = referrals.filter(has_made_purchase=False).count()
+    
+    context = {
+        'referrals': referrals,
+        'total_referrals': total_referrals,
+        'active_referrals': active_referrals,
+        'pending_referrals': pending_referrals,
+    }
+    
+    return render(request, 'users/referral_list.html', context)
+
+@login_required
 def profile(request):
     """User profile view"""
     user = request.user
@@ -466,6 +498,190 @@ def address_book(request):
         'addresses': addresses,
         'kuwait_areas': kuwait_areas
     })
+
+@login_required
+@user_passes_test(lambda u: u.is_vendor)
+def vendor_dashboard(request):
+    """Complete vendor dashboard with all statistics"""
+    from django.db.models import Sum, Count, Q, F
+    from django.utils import timezone
+    from datetime import timedelta
+    from products.models import Product
+    from orders.models import OrderItem, Order
+    from wallet.models import Wallet, Transaction
+    from users.models import Notification
+    from products.models import ProductReview
+    from django.db.models import Avg
+
+    user = request.user
+
+    # ============ WALLET INFORMATION ============
+    wallet, created = Wallet.objects.get_or_create(user=user)
+    transactions = Transaction.objects.filter(wallet=wallet).order_by('-created_at')[:10]
+
+    pending_withdrawals = Transaction.objects.filter(
+        wallet=wallet,
+        transaction_type='DEBIT',
+        status='PENDING'
+    ).aggregate(total=Sum('amount'))['total'] or 0
+
+    # ============ PRODUCT STATISTICS ============
+    products = Product.objects.filter(vendor=user)
+
+    product_stats = {
+        'total': products.count(),
+        'active': products.filter(is_active=True, status='APPROVED').count(),
+        'pending': products.filter(status='PENDING').count(),
+        'rejected': products.filter(status='REJECTED').count(),
+        'draft': products.filter(status='DRAFT').count(),
+        'out_of_stock': products.filter(stock=0).count(),
+        'low_stock': products.filter(stock__lte=F('low_stock_threshold')).exclude(stock=0).count(),
+    }
+
+    # Recent products
+    recent_products = products.order_by('-created_at')[:5]
+
+    # ============ ORDER STATISTICS ============
+    order_items = OrderItem.objects.filter(vendor=user)
+
+    order_stats = {
+        'total': order_items.count(),
+        'pending': order_items.filter(order__status='PENDING').count(),
+        'confirmed': order_items.filter(order__status='CONFIRMED').count(),
+        'processing': order_items.filter(order__status='PROCESSING').count(),
+        'shipped': order_items.filter(order__status='SHIPPED').count(),
+        'delivered': order_items.filter(order__status='DELIVERED').count(),
+        'cancelled': order_items.filter(order__status='CANCELLED').count(),
+    }
+
+    # ============ TODAY'S ORDERS ============
+    # ✅ প্রথমে today ডিফাইন করুন, তারপর ব্যবহার করুন
+    today = timezone.now().date()
+    todays_orders = order_items.filter(order__created_at__date=today)[:10]
+
+    # ============ REVENUE STATISTICS ============
+    total_revenue = order_items.filter(
+        order__status='DELIVERED'
+    ).aggregate(total=Sum('total_price'))['total'] or 0
+
+    # Monthly revenue
+    last_30_days = timezone.now() - timedelta(days=30)
+    monthly_revenue = order_items.filter(
+        order__status='DELIVERED',
+        order__created_at__gte=last_30_days
+    ).aggregate(total=Sum('total_price'))['total'] or 0
+
+    # ============ NOTIFICATIONS ============
+    unread_notifications = Notification.objects.filter(
+        user=user,
+        is_read=False
+    )[:5]
+
+    # ============ PERFORMANCE METRICS ============
+    # Average rating for vendor's products
+    avg_rating = ProductReview.objects.filter(
+        product__in=products
+    ).aggregate(Avg('rating'))['rating__avg'] or 0
+
+    # Top selling products
+    top_products = order_items.values(
+        'product__id', 'product__name', 'product__image'
+    ).annotate(
+        total_sold=Sum('quantity'),
+        total_revenue=Sum('total_price')
+    ).order_by('-total_sold')[:5]
+
+    context = {
+        'vendor': user,
+        'wallet': wallet,
+        'transactions': transactions,
+        'pending_withdrawals': pending_withdrawals,
+        'product_stats': product_stats,
+        'recent_products': recent_products,
+        'order_stats': order_stats,
+        'todays_orders': todays_orders,
+        'total_revenue': total_revenue,
+        'monthly_revenue': monthly_revenue,
+        'unread_notifications': unread_notifications,
+        'avg_rating': round(avg_rating, 1),
+        'top_products': top_products,
+    }
+
+    return render(request, 'users/vendor_dashboard.html', context)
+    
+    # ============ WALLET INFORMATION ============
+    wallet, created = Wallet.objects.get_or_create(user=user)
+    transactions = Transaction.objects.filter(wallet=wallet).order_by('-created_at')[:10]
+
+
+from django.contrib.auth.decorators import login_required
+from django.contrib import messages
+from django.shortcuts import render, redirect
+
+@login_required
+def withdraw_request(request):
+    """Handle withdrawal requests for affiliates"""
+    if request.user.role != 'AFFILIATE':
+        messages.error(request, _('Access denied. Affiliates only.'))
+        return redirect('users:profile')
+    
+    if request.method == 'POST':
+        # Process withdrawal request
+        amount = request.POST.get('amount')
+        payment_method = request.POST.get('payment_method')
+        account_details = request.POST.get('account_details')
+        
+        # Validate
+        if not amount or not payment_method or not account_details:
+            messages.error(request, _('All fields are required.'))
+            return redirect('users:withdraw')
+        
+        try:
+            amount = float(amount)
+            if amount <= 0:
+                raise ValueError(_('Amount must be positive'))
+                
+            # Check if user has wallet and sufficient balance
+            if hasattr(request.user, 'wallet'):
+                wallet = request.user.wallet
+                if wallet.balance < amount:
+                    messages.error(request, _('Insufficient balance.'))
+                    return redirect('users:withdraw')
+                
+                # Create withdrawal request (you may need to import WithdrawalRequest model)
+                from wallet.models import WithdrawalRequest
+                withdrawal = WithdrawalRequest.objects.create(
+                    wallet=wallet,
+                    amount=amount,
+                    payment_method=payment_method,
+                    account_details=account_details
+                )
+                
+                messages.success(request, _('Withdrawal request submitted successfully.'))
+                return redirect('users:affiliate_dashboard')
+            else:
+                messages.error(request, _('No wallet found for your account.'))
+                
+        except ValueError as e:
+            messages.error(request, str(e))
+        except Exception as e:
+            messages.error(request, _('Error processing withdrawal request.'))
+    
+    # GET request - show form
+    context = {
+        'wallet_balance': request.user.wallet.balance if hasattr(request.user, 'wallet') else 0,
+        'payment_methods': [
+            ('bank_transfer', _('Bank Transfer')),
+            ('paypal', _('PayPal')),
+            ('vodafone_cash', _('Vodafone Cash')),
+            ('zain_cash', _('Zain Cash')),
+        ]
+    }
+    return render(request, 'users/withdraw_request.html', context)
+
+# ============ URL আপডেট করুন ============
+# users/urls.py - এ এই পাথ যোগ করুন
+# path('vendor/dashboard/', views.vendor_dashboard, name='vendor_dashboard'),
 
 @login_required
 def analytics_dashboard(request):
@@ -748,6 +964,30 @@ def analytics_export(request):
 
     return redirect('users:analytics_dashboard')
 
+@login_required
+def deactivate_account(request):
+    """Deactivate user account"""
+    if request.method == 'POST':
+        user = request.user
+        # Confirm password before deactivating
+        password = request.POST.get('password')
+        if user.check_password(password):
+            user.is_active = False
+            user.save()
+            
+            # Logout the user
+            from django.contrib.auth import logout
+            logout(request)
+            
+            messages.success(request, _('Your account has been deactivated successfully.'))
+            return redirect('home')
+        else:
+            messages.error(request, _('Incorrect password. Account not deactivated.'))
+            return redirect('users:edit_profile')
+    
+    # If GET request, show confirmation page
+    return render(request, 'users/deactivate_confirm.html')
+
 # ==================== PLACEHOLDER VIEWS ====================
 
 @login_required
@@ -774,11 +1014,6 @@ def notifications(request):
     })
 
 @login_required
-def notification_count(request):
-    """Placeholder notifications count for AJAX"""
-    return JsonResponse({'count': 0})
-
-@login_required
 def sales_report(request):
     """Placeholder sales report view"""
     if not request.user.is_staff and not request.user.is_superuser:
@@ -789,6 +1024,64 @@ def sales_report(request):
         'message': 'Sales report feature is coming soon!',
         'icon': 'fas fa-chart-line'
     })
+
+@login_required
+def notification_list(request):
+    """Display all notifications for the user"""
+    notifications = Notification.objects.filter(user=request.user).order_by('-created_at')
+    
+    # Mark as read when viewed
+    unread_count = notifications.filter(is_read=False).count()
+    
+    context = {
+        'notifications': notifications,
+        'unread_count': unread_count,
+    }
+    return render(request, 'users/notifications.html', context)
+
+@login_required
+def notification_detail(request, notification_id):
+    """View single notification"""
+    try:
+        notification = Notification.objects.get(id=notification_id, user=request.user)
+        notification.is_read = True
+        notification.save()
+        
+        context = {
+            'notification': notification
+        }
+        return render(request, 'users/notification_detail.html', context)
+    except Notification.DoesNotExist:
+        messages.error(request, _('Notification not found'))
+        return redirect('users:notifications')
+
+@login_required
+def mark_notification_read(request, notification_id):
+    """Mark a notification as read (AJAX)"""
+    try:
+        notification = Notification.objects.get(id=notification_id, user=request.user)
+        notification.is_read = True
+        notification.save()
+        return JsonResponse({'success': True})
+    except Notification.DoesNotExist:
+        return JsonResponse({'success': False, 'error': 'Not found'}, status=404)
+
+@login_required
+def mark_all_read(request):
+    """Mark all notifications as read"""
+    Notification.objects.filter(user=request.user, is_read=False).update(is_read=True)
+    
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        return JsonResponse({'success': True})
+    
+    messages.success(request, _('All notifications marked as read'))
+    return redirect('users:notifications')
+
+@login_required
+def notification_count(request):
+    """Get unread notification count (AJAX)"""
+    count = Notification.objects.filter(user=request.user, is_read=False).count()
+    return JsonResponse({'count': count})
 
 def placeholder_view(request):
     """Generic placeholder view"""

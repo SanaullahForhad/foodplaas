@@ -190,3 +190,45 @@ class Address(models.Model):
             parts.append(f"Governorate: {self.governorate}")
         
         return ", ".join(parts)
+
+class Notification(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='notifications'
+    )
+    title = models.CharField(max_length=200)
+    title_ar = models.CharField(max_length=200, blank=True)
+    message = models.TextField()
+    message_ar = models.TextField(blank=True)
+    is_read = models.BooleanField(default=False)
+    notification_type = models.CharField(
+        max_length=50,
+        choices=[
+            ('ORDER', 'Order Update'),
+            ('PRODUCT', 'Product Status'),
+            ('WALLET', 'Wallet Transaction'),
+            ('WITHDRAWAL', 'Withdrawal Request'),
+            ('SYSTEM', 'System Notification'),
+        ],
+        default='SYSTEM'
+    )
+    related_object_id = models.UUIDField(blank=True, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    
+    class Meta:
+        ordering = ['-created_at']
+    
+    def __str__(self):
+        return f"{self.user.email} - {self.title}"
+    
+    def get_title(self, lang='en'):
+        if lang == 'ar' and self.title_ar:
+            return self.title_ar
+        return self.title
+    
+    def get_message(self, lang='en'):
+        if lang == 'ar' and self.message_ar:
+            return self.message_ar
+        return self.message

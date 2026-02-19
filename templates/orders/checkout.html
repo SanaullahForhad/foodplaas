@@ -1,168 +1,111 @@
+<!-- templates/orders/checkout.html -->
 {% extends 'base.html' %}
-{% load static i18n mathfilters %}
+{% load static i18n %}
 
-{% block title %}{% trans "Checkout - Foodplaas" %}{% endblock %}
+{% block title %}{% trans "Checkout" %} | Foodplaas{% endblock %}
 
 {% block content %}
 <div class="container py-4">
-    <h2 class="mb-4"><i class="fas fa-cash-register me-2"></i> {% trans "Checkout" %}</h2>
+    <h1 class="mb-4"><i class="fas fa-credit-card me-2"></i> {% trans "Checkout" %}</h1>
     
+    {% if cart and cart.items.count > 0 %}
     <div class="row">
-        <!-- Shipping Information -->
         <div class="col-lg-8">
             <div class="card mb-4">
-                <div class="card-header">
-                    <h5 class="mb-0">{% trans "Shipping Information" %}</h5>
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="fas fa-truck me-2"></i> {% trans "Shipping Information" %}</h5>
                 </div>
                 <div class="card-body">
-                    <form method="post" action="{% url 'place_order' %}">
+                    <form method="post" action="{% url 'orders:place_order' %}" id="checkoutForm">
                         {% csrf_token %}
                         
                         <div class="row mb-3">
                             <div class="col-md-6">
-                                <label class="form-label">{% trans "Full Name" %}</label>
-                                <input type="text" class="form-control" name="shipping_name" 
-                                       value="{{ user.get_full_name }}" required>
+                                <label class="form-label fw-bold">{% trans "Full Name" %}</label>
+                                <input type="text" name="shipping_name" class="form-control" 
+                                       value="{{ request.user.get_full_name }}" required>
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label">{% trans "Phone Number" %}</label>
-                                <input type="tel" class="form-control" name="shipping_phone" 
-                                       value="{{ user.phone }}" required>
+                                <label class="form-label fw-bold">{% trans "Phone Number" %}</label>
+                                <input type="text" name="phone" class="form-control" 
+                                       value="{{ request.user.phone|default:'' }}" required>
                             </div>
                         </div>
                         
                         <div class="mb-3">
-                            <label class="form-label">{% trans "Address" %}</label>
-                            <textarea class="form-control" name="shipping_address" rows="3" required></textarea>
+                            <label class="form-label fw-bold">{% trans "Shipping Address" %}</label>
+                            <textarea name="shipping_address" class="form-control" rows="3" required 
+                                      placeholder="{% trans 'House/Building No, Street, Area' %}"></textarea>
                         </div>
                         
                         <div class="row mb-3">
                             <div class="col-md-6">
-                                <label class="form-label">{% trans "City" %}</label>
-                                <input type="text" class="form-control" name="shipping_city" required>
+                                <label class="form-label fw-bold">{% trans "City" %}</label>
+                                <input type="text" name="shipping_city" class="form-control" value="Kuwait City" required>
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label">{% trans "Country" %}</label>
-                                <input type="text" class="form-control" value="Kuwait" disabled>
+                                <label class="form-label fw-bold">{% trans "Country" %}</label>
+                                <input type="text" name="shipping_country" class="form-control" value="Kuwait" readonly>
                             </div>
                         </div>
                         
                         <div class="mb-3">
-                            <label class="form-label">{% trans "Delivery Instructions (Optional)" %}</label>
-                            <textarea class="form-control" name="customer_note" rows="2"></textarea>
+                            <label class="form-label fw-bold">{% trans "Payment Method" %}</label>
+                            <select name="payment_method" class="form-select" required>
+                                <option value="CASH">{% trans "Cash on Delivery" %}</option>
+                                <option value="KNET">{% trans "KNET" %}</option>
+                                <option value="CARD">{% trans "Credit/Debit Card" %}</option>
+                                <option value="BANK">{% trans "Bank Transfer" %}</option>
+                            </select>
                         </div>
-                </div>
-            </div>
-            
-            <!-- Payment Method -->
-            <div class="card">
-                <div class="card-header">
-                    <h5 class="mb-0">{% trans "Payment Method" %}</h5>
-                </div>
-                <div class="card-body">
-                    <div class="mb-3">
-                        <div class="form-check">
-                            <input class="form-check-input" type="radio" name="payment_method" 
-                                   id="cod" value="COD" checked>
-                            <label class="form-check-label" for="cod">
-                                <i class="fas fa-money-bill-wave me-2"></i> {% trans "Cash on Delivery" %}
-                            </label>
+                        
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">{% trans "Order Notes (Optional)" %}</label>
+                            <textarea name="customer_note" class="form-control" rows="2" 
+                                      placeholder="{% trans 'Any special instructions for delivery?' %}"></textarea>
                         </div>
-                        <div class="form-check mt-2">
-                            <input class="form-check-input" type="radio" name="payment_method" 
-                                   id="card" value="CARD" disabled>
-                            <label class="form-check-label" for="card">
-                                <i class="fas fa-credit-card me-2"></i> {% trans "Credit/Debit Card" %}
-                                <span class="badge bg-secondary ms-2">{% trans "Coming Soon" %}</span>
-                            </label>
-                        </div>
-                        <div class="form-check mt-2">
-                            <input class="form-check-input" type="radio" name="payment_method" 
-                                   id="knet" value="KNET" disabled>
-                            <label class="form-check-label" for="knet">
-                                <i class="fas fa-university me-2"></i> {% trans "KNET" %}
-                                <span class="badge bg-secondary ms-2">{% trans "Coming Soon" %}</span>
-                            </label>
-                        </div>
-                    </div>
-                    
-                    <div class="alert alert-info">
-                        <i class="fas fa-info-circle me-2"></i>
-                        {% trans "Currently we only accept Cash on Delivery. Online payment options coming soon!" %}
-                    </div>
+                        
+                        <button type="submit" class="btn btn-success btn-lg w-100">
+                            <i class="fas fa-check-circle me-2"></i> {% trans "Place Order" %}
+                        </button>
+                    </form>
                 </div>
             </div>
         </div>
         
-        <!-- Order Summary -->
         <div class="col-lg-4">
             <div class="card">
                 <div class="card-header bg-primary text-white">
-                    <h5 class="mb-0">{% trans "Order Summary" %}</h5>
+                    <h5 class="mb-0"><i class="fas fa-shopping-cart me-2"></i> {% trans "Order Summary" %}</h5>
                 </div>
                 <div class="card-body">
-                    <div class="mb-3">
-                        <h6>{% trans "Items in Cart" %}</h6>
-                        <div class="border rounded p-2" style="max-height: 200px; overflow-y: auto;">
-                            {% for item in cart.items.all %}
-                            <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom">
-                                <div>
-                                    <small>{{ item.product.name }}</small>
-                                    <br>
-                                    <small class="text-muted">{{ item.quantity }} x {{ CURRENCY_SYMBOL }} {{ item.product.price }}</small>
-                                </div>
-                                <small>{{ CURRENCY_SYMBOL }} {{ item.product.price|mul:item.quantity|floatformat:3 }}</small>
-                            </div>
-                            {% endfor %}
-                        </div>
+                    {% for item in cart.items.all %}
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>{{ item.product.name|truncatechars:20 }} x{{ item.quantity }}</span>
+                        <span class="fw-bold">{{ item.get_total|floatformat:3 }} KD</span>
+                    </div>
+                    {% endfor %}
+                    
+                    <hr>
+                    
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>{% trans "Subtotal" %}:</span>
+                        <span class="fw-bold">{{ cart.get_total|floatformat:3 }} KD</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>{% trans "Delivery Fee" %}:</span>
+                        <span class="fw-bold">0.000 KD</span>
                     </div>
                     
-                    {% with subtotal=0 %}
-                        {% for item in cart.items.all %}
-                            {% with item_total=item.product.price|mul:item.quantity %}
-                                {% with subtotal=subtotal|add:item_total %}
-                                {% endwith %}
-                            {% endwith %}
-                        {% endfor %}
-                        
-                        {% with tax=subtotal|mul:0.05 shipping=2.0 %}
-                            {% with total=subtotal|add:tax|add:shipping %}
-                            <table class="table table-sm">
-                                <tr>
-                                    <th>{% trans "Subtotal" %}</th>
-                                    <td class="text-end">{{ CURRENCY_SYMBOL }} {{ subtotal|floatformat:3 }}</td>
-                                </tr>
-                                <tr>
-                                    <th>{% trans "Shipping" %}</th>
-                                    <td class="text-end">{{ CURRENCY_SYMBOL }} {{ shipping|floatformat:3 }}</td>
-                                </tr>
-                                <tr>
-                                    <th>{% trans "Tax (5%)" %}</th>
-                                    <td class="text-end">{{ CURRENCY_SYMBOL }} {{ tax|floatformat:3 }}</td>
-                                </tr>
-                                <tr class="table-active">
-                                    <th><strong>{% trans "Total" %}</strong></th>
-                                    <td class="text-end"><strong>{{ CURRENCY_SYMBOL }} {{ total|floatformat:3 }}</strong></td>
-                                </tr>
-                            </table>
-                            {% endwith %}
-                        {% endwith %}
-                    {% endwith %}
+                    <hr>
                     
-                    <div class="form-check mb-3">
-                        <input class="form-check-input" type="checkbox" id="terms" required>
-                        <label class="form-check-label" for="terms">
-                            {% trans "I agree to the" %} <a href="#">{% trans "Terms and Conditions" %}</a>
-                        </label>
+                    <div class="d-flex justify-content-between mb-3">
+                        <span class="fs-5">{% trans "Total" %}:</span>
+                        <span class="fs-5 fw-bold text-success">{{ cart.get_total|floatformat:3 }} KD</span>
                     </div>
                     
-                    <button type="submit" class="btn btn-success btn-lg w-100">
-                        <i class="fas fa-check-circle me-2"></i> {% trans "Place Order" %}
-                    </button>
-                    </form>
-                    
-                    <div class="text-center mt-3">
-                        <a href="{% url 'view_cart' %}" class="text-decoration-none">
+                    <div class="mt-3">
+                        <a href="{% url 'orders:view_cart' %}" class="btn btn-outline-secondary w-100">
                             <i class="fas fa-arrow-left me-1"></i> {% trans "Back to Cart" %}
                         </a>
                     </div>
@@ -170,5 +113,14 @@
             </div>
         </div>
     </div>
+    {% else %}
+    <div class="text-center py-5">
+        <i class="fas fa-shopping-cart fa-4x text-muted mb-3"></i>
+        <h3>{% trans "Your cart is empty" %}</h3>
+        <a href="{% url 'products:product_list' %}" class="btn btn-success">
+            <i class="fas fa-store me-2"></i> {% trans "Start Shopping" %}
+        </a>
+    </div>
+    {% endif %}
 </div>
 {% endblock %}
