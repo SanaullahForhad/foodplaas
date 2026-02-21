@@ -38,6 +38,7 @@ urlpatterns = [
     # Profile and Dashboard
     path('profile/', views.profile, name='profile'),
     path('dashboard/', views.dashboard, name='dashboard'),
+    path('vendor/status/', views.vendor_registration_status, name='vendor_status'),
     path('vendor/dashboard/', views.vendor_dashboard, name='vendor_dashboard'),
     path('wallet/withdraw/', views.withdraw_request, name='withdraw'),
 

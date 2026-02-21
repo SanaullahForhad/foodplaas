@@ -21,6 +21,9 @@ from django.utils import timezone
 from datetime import timedelta
 from products.models import Product
 from django.contrib.auth.decorators import user_passes_test
+from django.db import IntegrityError, transaction
+from django.urls import reverse
+from .models import User
 
 
 # Import models
@@ -223,6 +226,42 @@ def register(request):
 
     return render(request, 'users/register.html')
 
+
+@login_required
+def vendor_registration_status(request):
+    """Vendor registration status page"""
+    user = request.user
+    
+    # Check if user is vendor
+    if user.role != User.Role.VENDOR:
+        messages.error(request, _('You are not registered as a vendor.'))
+        return redirect('home')
+    
+    # Calculate estimated approval time
+    from datetime import datetime, timedelta
+    registration_date = user.date_joined
+    estimated_approval = registration_date + timedelta(hours=48)  # 48 hours review time
+    
+    # Check if already approved
+    is_approved = user.is_verified
+    
+    # Generate vendor ID
+    vendor_id = f"VENDOR-{user.id:06d}-{user.date_joined.strftime('%Y%m')}"
+    
+    context = {
+        'user': user,
+        'vendor_id': vendor_id,
+        'registration_date': registration_date,
+        'estimated_approval': estimated_approval,
+        'is_approved': is_approved,
+        'status': 'approved' if is_approved else 'pending',
+        'status_color': 'success' if is_approved else 'warning',
+        'status_text': _('Approved') if is_approved else _('Pending Review'),
+        'business_id': 'HKO-001',
+    }
+    
+    return render(request, 'users/vendor_status.html', context)
+
 def vendor_register(request):
     """Vendor registration"""
     if request.method == 'POST':
@@ -265,9 +304,15 @@ def vendor_register(request):
                     is_verified=False  # Admin needs to verify vendors
                 )
 
-                messages.success(request, _('Vendor registration submitted! Our team will review your application within 24-48 hours.'))
-                messages.info(request, _('You will receive an email once your vendor account is approved.'))
-                return redirect('home')
+                # Auto login the user
+                from django.contrib.auth import login
+                login(request, user)
+
+                messages.success(request, _('Welcome to Foodplaas! Your vendor registration has been submitted successfully.'))
+                messages.info(request, _('Our team will review your application within 24-48 hours.'))
+                
+                # Redirect to vendor status page
+                return redirect('users:vendor_status')
 
         except IntegrityError as e:
             messages.error(request, _('Registration failed due to database error. Please try again.'))
@@ -355,6 +400,11 @@ def affiliate_register(request):
             return render(request, 'users/affiliate_register.html')
 
     return render(request, 'users/affiliate_register.html')
+
+def test_image(request):
+    from users.models import User
+    users = User.objects.all()
+    return render(request, 'users/test_image.html', {'users': users})
 
 @login_required
 def referral_list(request):
