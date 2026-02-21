@@ -7,3 +7,7 @@ staticfiles/
 media/
 *.log
 
+venv/
+__pycache__/
+*.pyc
+.env
