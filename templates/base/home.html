@@ -1,3 +1,4 @@
+<!-- templates/base/home.html -->
 {% extends 'base.html' %}
 {% load static i18n %}
 
@@ -36,7 +37,7 @@
 <section class="py-5">
     <div class="container">
         <h2 class="text-center mb-5">{% trans "Browse Categories" %}</h2>
-        
+
         <div class="row g-4">
             {% if categories %}
                 {% for category in categories %}
@@ -57,7 +58,7 @@
                 </div>
                 {% endfor %}
             {% else %}
-                <!-- স্ট্যাটিক ক্যাটাগরি (যদি ডাটাবেস খালি থাকে) -->
+                <!-- Static categories (if database is empty) -->
                 <div class="col-md-4 col-lg-2">
                     <a href="{% url 'products:category_detail' 'grocery' %}" class="card category-card text-center border-0 shadow-sm text-decoration-none">
                         <div class="card-body">
@@ -120,7 +121,7 @@
                 </div>
             {% endif %}
         </div>
-        
+
         <div class="text-center mt-4">
             <a href="{% url 'products:category_list' %}" class="btn btn-outline-primary">
                 {% trans "View All Categories" %} <i class="fas fa-arrow-right ms-2"></i>
@@ -139,7 +140,7 @@
                 {% trans "View All" %} <i class="fas fa-arrow-right ms-2"></i>
             </a>
         </div>
-        
+
         <div class="row g-4">
             {% for product in featured_products %}
             <div class="col-md-6 col-lg-4 col-xl-3">
@@ -151,16 +152,16 @@
                         <img src="https://images.unsplash.com/photo-1546069901-ba9599a7e63c?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80"
                              class="card-img-top" alt="Product">
                         {% endif %}
-                        
+
                         {% if product.discount_percentage > 0 %}
                         <span class="product-discount">-{{ product.discount_percentage }}%</span>
                         {% endif %}
                     </div>
-                    
+
                     <div class="card-body">
                         <h5 class="card-title">{{ product.name }}</h5>
                         <p class="card-text text-muted small">{{ product.description|truncatechars:50 }}</p>
-                        
+
                         <div class="d-flex justify-content-between align-items-center">
                             <div>
                                 <span class="product-price">{{ CURRENCY_SYMBOL }} {{ product.price }}</span>
@@ -168,12 +169,20 @@
                                 <span class="product-old-price ms-2">{{ CURRENCY_SYMBOL }} {{ product.compare_at_price }}</span>
                                 {% endif %}
                             </div>
-                            
-                            <button class="btn btn-sm btn-success add-to-cart-btn" 
-                                    data-product-id="{{ product.id }}" 
-                                    data-product-name="{{ product.name }}">
-                                <i class="fas fa-cart-plus"></i>
-                            </button>
+
+                            <div class="d-flex gap-2">
+                                <button class="btn btn-sm btn-outline-danger add-to-wishlist-btn"
+                                        data-product-id="{{ product.id }}"
+                                        data-product-name="{{ product.name }}"
+                                        title="{% trans 'Add to Wishlist' %}">
+                                    <i class="far fa-heart"></i>
+                                </button>
+                                <button class="btn btn-sm btn-success add-to-cart-btn"
+                                        data-product-id="{{ product.id }}"
+                                        data-product-name="{{ product.name }}">
+                                    <i class="fas fa-cart-plus"></i>
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -194,7 +203,7 @@
                 {% trans "View All" %} <i class="fas fa-arrow-right ms-2"></i>
             </a>
         </div>
-        
+
         <div class="row g-4">
             {% for product in new_products %}
             <div class="col-md-6 col-lg-4 col-xl-3">
@@ -207,21 +216,29 @@
                              class="card-img-top" alt="Product">
                         {% endif %}
                     </div>
-                    
+
                     <div class="card-body">
                         <h5 class="card-title">{{ product.name }}</h5>
                         <p class="card-text text-muted small">{{ product.description|truncatechars:50 }}</p>
-                        
+
                         <div class="d-flex justify-content-between align-items-center">
                             <div>
                                 <span class="product-price">{{ CURRENCY_SYMBOL }} {{ product.price }}</span>
                             </div>
-                            
-                            <button class="btn btn-sm btn-outline-success add-to-cart-btn" 
-                                    data-product-id="{{ product.id }}" 
-                                    data-product-name="{{ product.name }}">
-                                <i class="fas fa-cart-plus"></i>
-                            </button>
+
+                            <div class="d-flex gap-2">
+                                <button class="btn btn-sm btn-outline-danger add-to-wishlist-btn"
+                                        data-product-id="{{ product.id }}"
+                                        data-product-name="{{ product.name }}"
+                                        title="{% trans 'Add to Wishlist' %}">
+                                    <i class="far fa-heart"></i>
+                                </button>
+                                <button class="btn btn-sm btn-outline-success add-to-cart-btn"
+                                        data-product-id="{{ product.id }}"
+                                        data-product-name="{{ product.name }}">
+                                    <i class="fas fa-cart-plus"></i>
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -242,7 +259,7 @@
                 {% trans "View All Deals" %} <i class="fas fa-arrow-right ms-2"></i>
             </a>
         </div>
-        
+
         <div class="row g-4">
             {% for product in deals %}
             <div class="col-md-6 col-lg-3">
@@ -254,25 +271,33 @@
                         <img src="https://images.unsplash.com/photo-1546069901-ba9599a7e63c?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80"
                              class="card-img-top" alt="Product">
                         {% endif %}
-                        
+
                         <span class="product-discount">-{{ product.discount_percentage }}%</span>
                     </div>
-                    
+
                     <div class="card-body">
                         <h5 class="card-title">{{ product.name }}</h5>
                         <p class="card-text text-muted small">{{ product.description|truncatechars:40 }}</p>
-                        
+
                         <div class="d-flex justify-content-between align-items-center">
                             <div>
                                 <span class="product-price text-danger">{{ CURRENCY_SYMBOL }} {{ product.price }}</span>
                                 <span class="product-old-price ms-2">{{ CURRENCY_SYMBOL }} {{ product.compare_at_price }}</span>
                             </div>
-                            
-                            <button class="btn btn-sm btn-danger add-to-cart-btn" 
-                                    data-product-id="{{ product.id }}" 
-                                    data-product-name="{{ product.name }}">
-                                <i class="fas fa-cart-plus"></i>
-                            </button>
+
+                            <div class="d-flex gap-2">
+                                <button class="btn btn-sm btn-outline-danger add-to-wishlist-btn"
+                                        data-product-id="{{ product.id }}"
+                                        data-product-name="{{ product.name }}"
+                                        title="{% trans 'Add to Wishlist' %}">
+                                    <i class="far fa-heart"></i>
+                                </button>
+                                <button class="btn btn-sm btn-danger add-to-cart-btn"
+                                        data-product-id="{{ product.id }}"
+                                        data-product-name="{{ product.name }}">
+                                    <i class="fas fa-cart-plus"></i>
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -323,6 +348,219 @@
         </div>
     </div>
 </section>
+
+<!-- Cart Sidebar Button (Add this to your navbar section in base.html, not here) -->
+<!-- The following code should be placed in your base.html navbar, not here -->
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('Home page loaded');
+
+    // Fetch cart count function
+    function fetchCartCount() {
+        fetch('/orders/cart/count/', {
+            method: 'GET',
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'Cache-Control': 'no-cache'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data && typeof data.count !== 'undefined') {
+                const cartCountElements = document.querySelectorAll('.cart-count');
+                cartCountElements.forEach(el => {
+                    el.textContent = data.count;
+                });
+            }
+        })
+        .catch(error => console.error('Error fetching cart count:', error));
+    }
+
+    // Fetch wishlist count function
+    function fetchWishlistCount() {
+        fetch('/products/wishlist/count/', {
+            method: 'GET',
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'Cache-Control': 'no-cache'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data && typeof data.count !== 'undefined') {
+                const wishlistCountElements = document.querySelectorAll('.wishlist-count');
+                wishlistCountElements.forEach(el => {
+                    el.textContent = data.count;
+                });
+            }
+        })
+        .catch(error => console.error('Error fetching wishlist count:', error));
+    }
+
+    // Add to cart functionality
+    document.querySelectorAll('.add-to-cart-btn').forEach(button => {
+        button.addEventListener('click', function(e) {
+            e.preventDefault();
+            const productId = this.dataset.productId;
+            const productName = this.dataset.productName;
+            const button = this;
+
+            const originalHtml = button.innerHTML;
+            button.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+            button.disabled = true;
+
+            fetch(`/orders/cart/add/${productId}/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': '{{ csrf_token }}',
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    fetchCartCount();
+                    // Dispatch cart updated event for sidebar
+                    window.dispatchEvent(new CustomEvent('cart-updated'));
+                    showNotification('success', productName + ' ' + '{% trans "added to cart" %}');
+                    button.innerHTML = '<i class="fas fa-check"></i>';
+                    setTimeout(() => {
+                        button.innerHTML = originalHtml;
+                        button.disabled = false;
+                    }, 2000);
+                } else {
+                    showNotification('error', data.message || '{% trans "Failed to add to cart" %}');
+                    button.innerHTML = originalHtml;
+                    button.disabled = false;
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showNotification('error', '{% trans "Failed to add to cart" %}');
+                button.innerHTML = originalHtml;
+                button.disabled = false;
+            });
+        });
+    });
+
+    // Add to wishlist functionality
+    document.querySelectorAll('.add-to-wishlist-btn').forEach(button => {
+        button.addEventListener('click', function(e) {
+            e.preventDefault();
+            const productId = this.dataset.productId;
+            const productName = this.dataset.productName;
+            const button = this;
+
+            const originalHtml = button.innerHTML;
+            button.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+            button.disabled = true;
+
+            fetch(`/products/wishlist/toggle/${productId}/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': '{{ csrf_token }}',
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    fetchWishlistCount();
+                    if (data.in_wishlist) {
+                        button.innerHTML = '<i class="fas fa-heart text-danger"></i>';
+                        showNotification('success', productName + ' ' + '{% trans "added to wishlist" %}');
+                    } else {
+                        button.innerHTML = '<i class="far fa-heart"></i>';
+                        showNotification('info', productName + ' ' + '{% trans "removed from wishlist" %}');
+                    }
+                    setTimeout(() => {
+                        button.disabled = false;
+                    }, 500);
+                } else {
+                    showNotification('error', data.message || '{% trans "Failed to update wishlist" %}');
+                    button.innerHTML = originalHtml;
+                    button.disabled = false;
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showNotification('error', '{% trans "Failed to update wishlist" %}');
+                button.innerHTML = originalHtml;
+                button.disabled = false;
+            });
+        });
+    });
+
+    // Load cart sidebar content
+    function loadCartSidebar() {
+        const sidebarContainer = document.querySelector('.cart-sidebar-container');
+        if (sidebarContainer) {
+            fetch('/orders/cart/sidebar/', {
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(response => response.text())
+            .then(html => {
+                sidebarContainer.innerHTML = html;
+            })
+            .catch(error => console.error('Error loading cart sidebar:', error));
+        }
+    }
+
+    // Listen for cart updated events
+    window.addEventListener('cart-updated', function() {
+        loadCartSidebar();
+        fetchCartCount();
+    });
+
+    // Notification function
+    function showNotification(type, message) {
+        let container = document.querySelector('.notification-container');
+        if (!container) {
+            container = document.createElement('div');
+            container.className = 'notification-container position-fixed top-0 end-0 p-3';
+            container.style.zIndex = '9999';
+            document.body.appendChild(container);
+        }
+
+        const notification = document.createElement('div');
+        notification.className = `alert alert-${type === 'success' ? 'success' : type === 'info' ? 'info' : 'danger'} alert-dismissible fade show shadow`;
+        notification.role = 'alert';
+        notification.style.minWidth = '300px';
+        notification.style.borderRadius = '10px';
+        notification.style.borderLeft = type === 'success' ? '4px solid #28a745' : type === 'info' ? '4px solid #17a2b8' : '4px solid #dc3545';
+        notification.innerHTML = `
+            <div class="d-flex align-items-center">
+                <i class="fas ${type === 'success' ? 'fa-check-circle' : type === 'info' ? 'fa-info-circle' : 'fa-exclamation-circle'} me-2 fa-lg"></i>
+                <div class="flex-grow-1">${message}</div>
+                <button type="button" class="btn-close ms-2" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        `;
+
+        container.appendChild(notification);
+
+        setTimeout(() => {
+            notification.classList.remove('show');
+            setTimeout(() => {
+                notification.remove();
+            }, 150);
+        }, 3000);
+    }
+
+    // Initial fetch
+    fetchCartCount();
+    fetchWishlistCount();
+    loadCartSidebar();
+
+    // Refresh every 30 seconds
+    setInterval(fetchCartCount, 30000);
+    setInterval(fetchWishlistCount, 30000);
+});
+</script>
 {% endblock %}
 
 {% block extra_css %}
@@ -389,6 +627,92 @@
 body[dir="rtl"] .product-discount {
     left: auto;
     right: 10px;
+}
+
+/* Cart count and Wishlist count styles */
+.cart-count, .wishlist-count {
+    transition: all 0.3s ease;
+}
+
+.cart-count-update, .wishlist-count-update {
+    animation: pulse 0.3s ease;
+}
+
+@keyframes pulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.2); }
+    100% { transform: scale(1); }
+}
+
+.notification-container {
+    max-width: 350px;
+}
+
+.alert {
+    margin-bottom: 10px;
+    border: none;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    animation: slideIn 0.3s ease;
+}
+
+@keyframes slideIn {
+    from {
+        transform: translateX(100%);
+        opacity: 0;
+    }
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+/* RTL support for notification */
+body[dir="rtl"] .notification-container {
+    right: auto;
+    left: 0;
+}
+
+body[dir="rtl"] .alert {
+    animation: slideInRTL 0.3s ease;
+}
+
+@keyframes slideInRTL {
+    from {
+        transform: translateX(-100%);
+        opacity: 0;
+    }
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+/* Cart Sidebar Styles */
+.offcanvas {
+    width: 400px;
+    max-width: 100%;
+}
+
+.cart-sidebar-container {
+    height: calc(100% - 60px);
+    overflow-y: auto;
+}
+
+.cart-sidebar-container::-webkit-scrollbar {
+    width: 6px;
+}
+
+.cart-sidebar-container::-webkit-scrollbar-track {
+    background: #f1f1f1;
+}
+
+.cart-sidebar-container::-webkit-scrollbar-thumb {
+    background: #1A5D1A;
+    border-radius: 3px;
+}
+
+.cart-sidebar-container::-webkit-scrollbar-thumb:hover {
+    background: #0F3D0F;
 }
 </style>
 {% endblock %}

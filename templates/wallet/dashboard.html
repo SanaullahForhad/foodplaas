@@ -24,7 +24,7 @@
                     <a href="{% url 'wallet:transaction_list' %}" class="list-group-item list-group-item-action">
                         <i class="fas fa-history me-2"></i> {% trans "Transactions" %}
                     </a>
-                    <a href="{% url 'wallet:withdraw_request' %}" class="list-group-item list-group-item-action">
+                    <a href="{% url 'wallet:withdraw' %}" class="list-group-item list-group-item-action">
                         <i class="fas fa-hand-holding-usd me-2"></i> {% trans "Withdraw" %}
                     </a>
                     <a href="{% url 'dashboard' %}" class="list-group-item list-group-item-action">
@@ -85,7 +85,7 @@
                         </div>
                         <div class="col-md-3 text-end">
                             {% if wallet.can_withdraw %}
-                            <a href="{% url 'wallet:withdraw_request' %}" class="btn btn-primary">
+                            <a href="{% url 'wallet:withdraw' %}" class="btn btn-primary">
                                 <i class="fas fa-hand-holding-usd me-2"></i> {% trans "Withdraw Now" %}
                             </a>
                             {% else %}

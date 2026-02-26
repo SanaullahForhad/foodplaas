@@ -28,17 +28,17 @@ class ProductReviewInline(admin.TabularInline):
 @admin.register(Category)
 class CategoryAdmin(admin.ModelAdmin):
     list_display = [
-        'name', 'category_type', 'display_order', 'is_active', 
-        'is_featured', 'product_count', 'display_icon', 'display_image_thumbnail',
-        'icon_preview', 'created_at'
+        'name', 'category_type', 'display_order', 'is_active',
+        'is_featured', 'product_count_display', 'display_icon', 
+        'display_image_thumbnail', 'icon_preview', 'created_at'
     ]
     list_filter = ['category_type', 'is_active', 'is_featured', 'parent']
     search_fields = ['name', 'name_ar', 'description']
     prepopulated_fields = {'slug': ['name']}
     list_editable = ['display_order', 'is_active', 'is_featured']
-    readonly_fields = ['id', 'created_at', 'updated_at', 'product_count']
+    readonly_fields = ['id', 'created_at', 'updated_at']
     list_per_page = 25
-    
+
     fieldsets = (
         (_('Basic Information'), {
             'fields': (
@@ -65,46 +65,55 @@ class CategoryAdmin(admin.ModelAdmin):
             'classes': ('collapse',),
         }),
     )
-    
+
     def get_queryset(self, request):
         queryset = super().get_queryset(request)
         return queryset.annotate(
-            product_count_annotated=Count('products', filter=models.Q(products__is_active=True))
+            product_count_annotated=models.Count('products', filter=models.Q(products__is_active=True))
         )
-    
-    def product_count(self, obj):
-        """Display number of products in category"""
-        count = getattr(obj, 'product_count_annotated', obj.products.filter(is_active=True).count())
+
+    def product_count_display(self, obj):
+        """Display number of products in category - FIXED VERSION"""
+        # annotated value নিন, যদি না থাকে তাহলে সরাসরি কাউন্ট করুন
+        count = getattr(obj, 'product_count_annotated', 0)
+        if count == 0:
+            count = obj.products.filter(is_active=True).count()
+
         url = f'/admin/products/product/?category__id__exact={obj.id}'
+
+        # format_html ঠিকমতো ব্যবহার করুন - count ভেরিয়েবল পাস করতে হবে
         if count > 0:
             return format_html(
                 '<a href="{}" style="background: #28a745; color: white; padding: 3px 8px; border-radius: 12px; text-decoration: none;">{}</a>',
-                url, count
+                url,  # first variable for {}
+                count  # second variable for {}
             )
-        return format_html(
-            '<span style="background: #6c757d; color: white; padding: 3px 8px; border-radius: 12px;">0</span>'
-        )
-    product_count.short_description = _('Products')
-    
+        else:
+            return format_html(
+                '<span style="background: #6c757d; color: white; padding: 3px 8px; border-radius: 12px;">{}</span>',
+                count  # variable for {}
+            )
+    product_count_display.short_description = _('Products')
+
     def display_icon(self, obj):
         """Display icon preview in admin list"""
         if obj.icon:
             return format_html('<i class="fas {}" style="font-size: 20px; color: #1A5D1A;"></i>', obj.icon)
-        elif obj.icon_upload:
+        elif obj.icon_upload and obj.icon_upload.name:
             return format_html('<img src="{}" style="height: 30px; width: 30px; object-fit: contain;" />', obj.icon_upload.url)
         return '-'
     display_icon.short_description = _('Icon')
-    
+
     def display_image_thumbnail(self, obj):
         """Display image thumbnail in admin list"""
-        if obj.image:
+        if obj.image and obj.image.name:
             return format_html('<img src="{}" style="height: 50px; width: 50px; object-fit: cover; border-radius: 5px;" />', obj.image.url)
         return '-'
     display_image_thumbnail.short_description = _('Image')
-    
+
     def icon_preview(self, obj):
         """Alternative icon preview method (for compatibility)"""
-        if obj.icon_upload:
+        if obj.icon_upload and obj.icon_upload.name:
             return format_html(
                 '<img src="{}" style="width: 30px; height: 30px; object-fit: contain;">',
                 obj.icon_upload.url
@@ -113,24 +122,22 @@ class CategoryAdmin(admin.ModelAdmin):
             return format_html('<i class="fas {}" style="font-size: 24px; color: #1A5D1A;"></i>', obj.icon)
         return '-'
     icon_preview.short_description = 'Icon'
-    
-    actions = ['make_featured', 'remove_featured', 'activate_categories', 'deactivate_categories']
-    
+
     @admin.action(description='🌟 Mark as Featured')
     def make_featured(self, request, queryset):
         queryset.update(is_featured=True)
         self.message_user(request, f'{queryset.count()} categories marked as featured.')
-    
+
     @admin.action(description='⭐ Remove from Featured')
     def remove_featured(self, request, queryset):
         queryset.update(is_featured=False)
         self.message_user(request, f'{queryset.count()} categories removed from featured.')
-    
+
     @admin.action(description='✅ Activate categories')
     def activate_categories(self, request, queryset):
         queryset.update(is_active=True)
         self.message_user(request, f'{queryset.count()} categories activated successfully.')
-    
+
     @admin.action(description='❌ Deactivate categories')
     def deactivate_categories(self, request, queryset):
         queryset.update(is_active=False)

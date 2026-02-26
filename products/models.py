@@ -173,6 +173,15 @@ class Product(models.Model):
 
     # Images
     image = models.ImageField(upload_to='products/', blank=True, null=True)
+    
+    # Video field (newly added)
+    video = models.FileField(
+        upload_to='products/videos/',
+        null=True,
+        blank=True,
+        verbose_name=_('Product Video'),
+        help_text=_('Upload a short product video (MP4, max 30 seconds, 10MB)')
+    )
 
     # Status & Settings
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='DRAFT')

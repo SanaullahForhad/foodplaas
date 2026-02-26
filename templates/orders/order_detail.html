@@ -1,235 +1,183 @@
 {% extends 'base.html' %}
-{% load static i18n mathfilters %}
+{% load static i18n %}
 
 {% block title %}{% trans "Order Details - Foodplaas" %}{% endblock %}
 
 {% block content %}
 <div class="container py-4">
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'home' %}">{% trans "Home" %}</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'orders:order_list' %}">{% trans "My Orders" %}</a></li>
+            <li class="breadcrumb-item active">{% trans "Order" %} #{{ order.order_number|default:order.id|truncatechars:8 }}</li>
+        </ol>
+    </nav>
+
     <div class="row">
-        <!-- Sidebar -->
-        <div class="col-lg-3 mb-4">
-            <div class="card">
-                <div class="card-body text-center">
-                    <div class="mb-3">
-                        <i class="fas fa-user-circle fa-4x text-primary"></i>
-                    </div>
-                    <h5>{{ user.get_full_name }}</h5>
-                    <p class="text-muted">{{ user.email }}</p>
+        <!-- Order Details -->
+        <div class="col-md-8">
+            <div class="card mb-4">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">{% trans "Order Details" %}</h5>
                 </div>
-                <div class="list-group list-group-flush">
-                    <a href="{% url 'users:dashboard' %}" class="list-group-item list-group-item-action">
-                        <i class="fas fa-tachometer-alt me-2"></i> {% trans "Dashboard" %}
-                    </a>
-                    <a href="{% url 'users:profile' %}" class="list-group-item list-group-item-action">
-                        <i class="fas fa-user me-2"></i> {% trans "Profile" %}
-                    </a>
-                    <a href="{% url 'order_list' %}" class="list-group-item list-group-item-action active">
-                        <i class="fas fa-shopping-bag me-2"></i> {% trans "My Orders" %}
-                    </a>
-                    <a href="{% url 'view_cart' %}" class="list-group-item list-group-item-action">
-                        <i class="fas fa-shopping-cart me-2"></i> {% trans "My Cart" %}
-                    </a>
-                    <a href="{% url 'users:logout' %}" class="list-group-item list-group-item-action text-danger">
-                        <i class="fas fa-sign-out-alt me-2"></i> {% trans "Logout" %}
-                    </a>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <p><strong>{% trans "Order ID:" %}</strong> #{{ order.order_number|default:order.id }}</p>
+                            <p><strong>{% trans "Order Date:" %}</strong> {{ order.created_at|date:"F d, Y - h:i A" }}</p>
+                            <p><strong>{% trans "Payment Status:" %}</strong>
+                                <span class="badge {% if order.payment_status == 'PAID' %}bg-success{% else %}bg-warning text-dark{% endif %}">
+                                    {{ order.get_payment_status_display }}
+                                </span>
+                            </p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong>{% trans "Order Status:" %}</strong>
+                                <span class="badge
+                                    {% if order.status == 'DELIVERED' %}bg-success
+                                    {% elif order.status == 'CANCELLED' %}bg-danger
+                                    {% elif order.status == 'PENDING' %}bg-warning text-dark
+                                    {% elif order.status == 'PROCESSING' %}bg-info
+                                    {% elif order.status == 'SHIPPED' %}bg-primary
+                                    {% else %}bg-secondary{% endif %}">
+                                    {{ order.get_status_display }}
+                                </span>
+                            </p>
+                            {% if order.delivered_at %}
+                                <p><strong>{% trans "Delivered Date:" %}</strong> {{ order.delivered_at|date:"F d, Y - h:i A" }}</p>
+                            {% endif %}
+                            {% if order.tracking_number %}
+                                <p><strong>{% trans "Tracking Number:" %}</strong> {{ order.tracking_number }}</p>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <h6 class="mt-4 mb-3">{% trans "Order Items" %}</h6>
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>{% trans "Product" %}</th>
+                                    <th>{% trans "Price" %}</th>
+                                    <th>{% trans "Quantity" %}</th>
+                                    <th>{% trans "Total" %}</th>
+                                    <th>{% trans "Review" %}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in order_items %}
+                                <tr>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            {% if item.product and item.product.image %}
+                                                <img src="{{ item.product.image.url }}" alt="{{ item.product_name }}" 
+                                                     style="width: 50px; height: 50px; object-fit: cover;" class="me-3 rounded">
+                                            {% else %}
+                                                <div class="bg-light rounded d-flex align-items-center justify-content-center me-3" 
+                                                     style="width: 50px; height: 50px;">
+                                                    <i class="fas fa-image text-muted"></i>
+                                                </div>
+                                            {% endif %}
+                                            <div>
+                                                <h6 class="mb-0">
+                                                    <a href="{% url 'products:product_detail' slug=item.product.slug %}" class="text-dark">
+                                                        {{ item.product_name }}
+                                                    </a>
+                                                </h6>
+                                                {% if item.variant %}
+                                                    <small class="text-muted">{{ item.variant }}</small>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="align-middle">{{ CURRENCY_SYMBOL }} {{ item.unit_price|floatformat:3 }}</td>
+                                    <td class="align-middle">{{ item.quantity }}</td>
+                                    <td class="align-middle"><strong>{{ CURRENCY_SYMBOL }} {{ item.total_price|floatformat:3 }}</strong></td>
+                                    <td class="align-middle">
+                                        {% if order.status == 'DELIVERED' %}
+                                            <a href="{% url 'products:add_review' item.product.id %}" class="btn btn-sm btn-outline-primary">
+                                                <i class="fas fa-star me-1"></i>{% trans "Review" %}
+                                            </a>
+                                        {% else %}
+                                            <small class="text-muted">{% trans "Available after delivery" %}</small>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>
-        
-        <!-- Main Content -->
-        <div class="col-lg-9">
-            <div class="card">
-                <div class="card-header">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <h4 class="mb-0">
-                            <i class="fas fa-receipt me-2"></i> 
-                            {% trans "Order #" %}{{ order.order_number|default:order.id|slice:":8" }}
-                        </h4>
-                        <span class="badge 
-                            {% if order.status == 'DELIVERED' %}bg-success
-                            {% elif order.status == 'CANCELLED' or order.status == 'REFUNDED' %}bg-danger
-                            {% elif order.status == 'SHIPPED' %}bg-info
-                            {% elif order.status == 'PROCESSING' %}bg-primary
-                            {% else %}bg-warning text-dark{% endif %}">
-                            {{ order.get_status_display }}
-                        </span>
-                    </div>
+
+        <!-- Order Summary -->
+        <div class="col-md-4">
+            <div class="card mb-4">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">{% trans "Order Summary" %}</h5>
                 </div>
                 <div class="card-body">
-                    <!-- Order Timeline -->
-                    <div class="mb-5">
-                        <h5 class="mb-3">{% trans "Order Status" %}</h5>
-                        <div class="row">
-                            <div class="col-md-3 text-center mb-3">
-                                <div class="p-3 rounded-circle bg-success text-white d-inline-flex align-items-center justify-content-center" 
-                                     style="width: 70px; height: 70px;">
-                                    <i class="fas fa-check fa-2x"></i>
-                                </div>
-                                <h6 class="mt-2">{% trans "Order Placed" %}</h6>
-                                <small>{{ order.created_at|date:"M d, Y" }}</small>
-                            </div>
-                            <div class="col-md-3 text-center mb-3">
-                                <div class="p-3 rounded-circle {% if order.status != 'PENDING' %}bg-success{% else %}bg-secondary{% endif %} text-white d-inline-flex align-items-center justify-content-center" 
-                                     style="width: 70px; height: 70px;">
-                                    <i class="fas fa-cog fa-2x"></i>
-                                </div>
-                                <h6 class="mt-2">{% trans "Processing" %}</h6>
-                                <small>{% if order.status != 'PENDING' %}{{ order.created_at|date:"M d, Y" }}{% else %}{% trans "Pending" %}{% endif %}</small>
-                            </div>
-                            <div class="col-md-3 text-center mb-3">
-                                <div class="p-3 rounded-circle {% if order.status in 'SHIPPED,DELIVERED' %}bg-success{% else %}bg-secondary{% endif %} text-white d-inline-flex align-items-center justify-content-center" 
-                                     style="width: 70px; height: 70px;">
-                                    <i class="fas fa-shipping-fast fa-2x"></i>
-                                </div>
-                                <h6 class="mt-2">{% trans "Shipped" %}</h6>
-                                <small>{% if order.status in 'SHIPPED,DELIVERED' %}{% trans "In Progress" %}{% else %}{% trans "Pending" %}{% endif %}</small>
-                            </div>
-                            <div class="col-md-3 text-center mb-3">
-                                <div class="p-3 rounded-circle {% if order.status == 'DELIVERED' %}bg-success{% else %}bg-secondary{% endif %} text-white d-inline-flex align-items-center justify-content-center" 
-                                     style="width: 70px; height: 70px;">
-                                    <i class="fas fa-home fa-2x"></i>
-                                </div>
-                                <h6 class="mt-2">{% trans "Delivered" %}</h6>
-                                <small>{% if order.status == 'DELIVERED' %}{{ order.delivered_at|date:"M d, Y"|default:"-" }}{% else %}{% trans "Pending" %}{% endif %}</small>
-                            </div>
-                        </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>{% trans "Subtotal:" %}</span>
+                        <strong>{{ CURRENCY_SYMBOL }} {{ subtotal|floatformat:3 }}</strong>
                     </div>
-                    
-                    <!-- Order Items -->
-                    <div class="mb-5">
-                        <h5 class="mb-3">{% trans "Order Items" %}</h5>
-                        <div class="table-responsive">
-                            <table class="table">
-                                <thead>
-                                    <tr>
-                                        <th>{% trans "Product" %}</th>
-                                        <th class="text-end">{% trans "Price" %}</th>
-                                        <th class="text-end">{% trans "Quantity" %}</th>
-                                        <th class="text-end">{% trans "Total" %}</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {% for item in order.items.all %}
-                                    <tr>
-                                        <td>
-                                            <div class="d-flex align-items-center">
-                                                <div class="me-3">
-                                                    <h6 class="mb-0">{{ item.product_name }}</h6>
-                                                    <small class="text-muted">{{ item.sku }}</small>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td class="text-end">{{ CURRENCY_SYMBOL }} {{ item.unit_price }}</td>
-                                        <td class="text-end">{{ item.quantity }}</td>
-                                        <td class="text-end">{{ CURRENCY_SYMBOL }} {{ item.total_price }}</td>
-                                    </tr>
-                                    {% endfor %}
-                                </tbody>
-                                <tfoot>
-                                    <tr>
-                                        <td colspan="3" class="text-end"><strong>{% trans "Subtotal" %}</strong></td>
-                                        <td class="text-end">{{ CURRENCY_SYMBOL }} {{ order.subtotal }}</td>
-                                    </tr>
-                                    <tr>
-                                        <td colspan="3" class="text-end">{% trans "Shipping" %}</td>
-                                        <td class="text-end">{{ CURRENCY_SYMBOL }} {{ order.shipping_cost }}</td>
-                                    </tr>
-                                    <tr>
-                                        <td colspan="3" class="text-end">{% trans "Tax (5%)" %}</td>
-                                        <td class="text-end">{{ CURRENCY_SYMBOL }} {{ order.tax_amount }}</td>
-                                    </tr>
-                                    <tr>
-                                        <td colspan="3" class="text-end"><strong>{% trans "Total" %}</strong></td>
-                                        <td class="text-end"><strong>{{ CURRENCY_SYMBOL }} {{ order.total }}</strong></td>
-                                    </tr>
-                                </tfoot>
-                            </table>
-                        </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>{% trans "Shipping:" %}</span>
+                        <strong>{{ CURRENCY_SYMBOL }} {{ order.shipping_cost|default:'2.500'|floatformat:3 }}</strong>
                     </div>
-                    
-                    <!-- Shipping & Billing -->
-                    <div class="row">
-                        <div class="col-md-6 mb-4">
-                            <div class="card">
-                                <div class="card-header">
-                                    <h6 class="mb-0"><i class="fas fa-truck me-2"></i> {% trans "Shipping Address" %}</h6>
-                                </div>
-                                <div class="card-body">
-                                    <p class="mb-1"><strong>{{ order.shipping_name }}</strong></p>
-                                    <p class="mb-1">{{ order.shipping_address }}</p>
-                                    <p class="mb-1">{{ order.shipping_city }}</p>
-                                    <p class="mb-1">{{ order.shipping_country }}</p>
-                                    <p class="mb-0"><i class="fas fa-phone me-1"></i> {{ order.phone }}</p>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-md-6 mb-4">
-                            <div class="card">
-                                <div class="card-header">
-                                    <h6 class="mb-0"><i class="fas fa-file-invoice-dollar me-2"></i> {% trans "Billing Address" %}</h6>
-                                </div>
-                                <div class="card-body">
-                                    <p class="mb-1"><strong>{{ order.billing_name|default:order.shipping_name }}</strong></p>
-                                    <p class="mb-1">{{ order.billing_address|default:order.shipping_address }}</p>
-                                    <p class="mb-1">{{ order.billing_city|default:order.shipping_city }}</p>
-                                    <p class="mb-1">{{ order.billing_country|default:order.shipping_country }}</p>
-                                </div>
-                            </div>
-                        </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>{% trans "Tax (5%):" %}</span>
+                        <strong>{{ CURRENCY_SYMBOL }} {{ order.tax_amount|default:'0.000'|floatformat:3 }}</strong>
                     </div>
-                    
-                    <!-- Payment Information -->
-                    <div class="mb-4">
-                        <div class="card">
-                            <div class="card-header">
-                                <h6 class="mb-0"><i class="fas fa-credit-card me-2"></i> {% trans "Payment Information" %}</h6>
-                            </div>
-                            <div class="card-body">
-                                <div class="row">
-                                    <div class="col-md-6">
-                                        <p class="mb-1"><strong>{% trans "Payment Method" %}</strong></p>
-                                        <p>{{ order.payment_method|default:"Cash on Delivery" }}</p>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <p class="mb-1"><strong>{% trans "Payment Status" %}</strong></p>
-                                        <span class="badge 
-                                            {% if order.payment_status == 'PAID' %}bg-success
-                                            {% elif order.payment_status == 'PENDING' %}bg-warning text-dark
-                                            {% else %}bg-danger{% endif %}">
-                                            {{ order.get_payment_status_display }}
-                                        </span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                    <hr>
+                    <div class="d-flex justify-content-between mb-3">
+                        <span><strong>{% trans "Total:" %}</strong></span>
+                        <h5 class="text-success">{{ CURRENCY_SYMBOL }} {{ order.total|floatformat:3 }}</h5>
                     </div>
-                    
-                    <!-- Order Notes -->
-                    {% if order.customer_note %}
-                    <div class="mb-4">
-                        <div class="card">
-                            <div class="card-header">
-                                <h6 class="mb-0"><i class="fas fa-sticky-note me-2"></i> {% trans "Order Notes" %}</h6>
-                            </div>
-                            <div class="card-body">
-                                <p class="mb-0">{{ order.customer_note }}</p>
-                            </div>
-                        </div>
-                    </div>
-                    {% endif %}
-                    
-                    <!-- Actions -->
-                    <div class="d-flex justify-content-between">
-                        <a href="{% url 'order_list' %}" class="btn btn-outline-secondary">
-                            <i class="fas fa-arrow-left me-2"></i> {% trans "Back to Orders" %}
-                        </a>
-                        
-                        {% if order.status == 'PENDING' %}
-                        <button class="btn btn-danger" id="cancel-order-btn" data-order-id="{{ order.id }}">
-                            <i class="fas fa-times me-2"></i> {% trans "Cancel Order" %}
-                        </button>
+
+                    <hr>
+
+                    <h6 class="mt-3">{% trans "Shipping Address" %}</h6>
+                    <address class="bg-light p-3 rounded">
+                        {% if order.shipping_address %}
+                            {% if order.shipping_address.address_line1 %}
+                                {# যদি এটি একটি অবজেক্ট হয় #}
+                                <strong>{{ order.shipping_address.full_name|default:order.shipping_name }}</strong><br>
+                                {{ order.shipping_address.address_line1 }}<br>
+                                {% if order.shipping_address.address_line2 %}
+                                    {{ order.shipping_address.address_line2 }}<br>
+                                {% endif %}
+                                {{ order.shipping_address.city }}{% if order.shipping_address.state %}, {{ order.shipping_address.state }}{% endif %}<br>
+                                {{ order.shipping_address.postal_code }}<br>
+                                <i class="fas fa-phone"></i> {{ order.shipping_address.phone|default:order.shipping_phone }}
+                            {% else %}
+                                {# যদি এটি স্ট্রিং হয় #}
+                                <strong>{{ order.shipping_name|default:'Customer' }}</strong><br>
+                                {{ order.shipping_address }}<br>
+                                <i class="fas fa-phone"></i> {{ order.shipping_phone|default:'Not provided' }}
+                            {% endif %}
+                        {% else %}
+                            <strong>{{ order.shipping_name|default:'Customer' }}</strong><br>
+                            {{ order.shipping_address_text|default:order.shipping_address|default:'Address not provided' }}<br>
+                            <i class="fas fa-phone"></i> {{ order.shipping_phone|default:'Not provided' }}
                         {% endif %}
-                    </div>
+                    </address>
+
+                    {% if order.notes %}
+                        <h6 class="mt-3">{% trans "Order Notes" %}</h6>
+                        <p class="text-muted bg-light p-3 rounded">{{ order.notes }}</p>
+                    {% endif %}
+
+                    {% if order.status == 'PENDING' %}
+                        <button class="btn btn-danger w-100 mb-2" onclick="cancelOrder('{{ order.id }}')">
+                            <i class="fas fa-times me-2"></i>{% trans "Cancel Order" %}
+                        </button>
+                    {% endif %}
+
+                    <a href="{% url 'orders:order_list' %}" class="btn btn-outline-success w-100">
+                        <i class="fas fa-arrow-left me-2"></i>{% trans "Back to Orders" %}
+                    </a>
                 </div>
             </div>
         </div>
@@ -239,32 +187,35 @@
 
 {% block extra_js %}
 <script>
-$(document).ready(function() {
-    // Cancel order button
-    $('#cancel-order-btn').on('click', function() {
-        var orderId = $(this).data('order-id');
-        
-        if (confirm('{% trans "Are you sure you want to cancel this order?" %}')) {
-            $.ajax({
-                url: '/orders/cancel/' + orderId + '/',
-                method: 'POST',
-                data: {
-                    'csrfmiddlewaretoken': '{{ csrf_token }}'
-                },
-                success: function(response) {
-                    if (response.success) {
-                        alert('{% trans "Order cancelled successfully!" %}');
-                        location.reload();
-                    } else {
-                        alert('{% trans "Failed to cancel order." %}');
-                    }
-                },
-                error: function() {
-                    alert('{% trans "Failed to cancel order. Please try again." %}');
-                }
-            });
-        }
-    });
-});
+function cancelOrder(orderId) {
+    if (confirm('{% trans "Are you sure you want to cancel this order?" %}')) {
+        // সঠিক URL ব্যবহার করুন: /orders/cancel/<uuid>/
+        fetch(`/orders/cancel/${orderId}/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token }}',
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('Network response was not ok');
+            }
+            return response.json();
+        })
+        .then(data => {
+            if (data.success) {
+                alert('{% trans "Order cancelled successfully." %}');
+                location.reload();
+            } else {
+                alert(data.message || '{% trans "Failed to cancel order." %}');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('{% trans "An error occurred. Please try again." %}');
+        });
+    }
+}
 </script>
 {% endblock %}

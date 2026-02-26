@@ -7,96 +7,205 @@
 <div class="container py-4">
     <div class="row justify-content-center">
         <div class="col-md-8">
-            <div class="card">
-                <div class="card-header bg-primary text-white">
+            <div class="card shadow-sm">
+                <div class="card-header bg-success text-white">
                     <h4 class="mb-0"><i class="fas fa-hand-holding-usd me-2"></i>{% trans "Withdraw Funds" %}</h4>
                 </div>
+
                 <div class="card-body">
+                    <!-- Messages -->
+                    {% if messages %}
+                        {% for message in messages %}
+                            <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+
                     <!-- Wallet Info -->
-                    <div class="alert alert-info">
+                    <div class="alert alert-info bg-light border-0">
                         <div class="row">
                             <div class="col-md-6">
-                                <strong>{% trans "Available Balance" %}:</strong>
-                                <h3 class="text-success">KD {{ wallet.available_balance|floatformat:3 }}</h3>
+                                <small class="text-muted">{% trans "Available Balance" %}</small>
+                                <h3 class="text-success mb-0">{{ wallet.balance|floatformat:3 }} KD</h3>
                             </div>
                             <div class="col-md-6">
-                                <strong>{% trans "Minimum Withdrawal" %}:</strong>
-                                <h5>KD {{ wallet.min_withdrawal_limit|floatformat:3 }}</h5>
+                                <small class="text-muted">{% trans "Pending Balance" %}</small>
+                                <h5 class="mb-0">{{ wallet.pending_balance|floatformat:3 }} KD</h5>
+                                <small class="text-muted">{% trans "Minimum withdrawal: 1.000 KD" %}</small>
                             </div>
                         </div>
                     </div>
-                    
-                    {% if not wallet.can_withdraw %}
+
+                    {% if wallet.balance < 1 %}
                     <div class="alert alert-warning">
                         <i class="fas fa-exclamation-triangle me-2"></i>
-                        {% trans "You cannot withdraw at this time. Minimum withdrawal amount is KD" %} {{ wallet.min_withdrawal_limit|floatformat:3 }}
+                        {% trans "Insufficient balance for withdrawal. Minimum amount required is 1.000 KD." %}
                     </div>
                     {% endif %}
-                    
-                    <form method="post" class="mt-4">
+
+                    <form method="post" class="mt-4" id="withdrawForm" action="{% url 'wallet:withdraw' %}">
                         {% csrf_token %}
-                        
-                        <div class="mb-3">
-                            <label class="form-label">{% trans "Withdrawal Amount (KD)" %}</label>
-                            <input type="number" name="amount" class="form-control" 
-                                   step="0.001" min="{{ wallet.min_withdrawal_limit }}" 
-                                   max="{{ wallet.available_balance }}" required
-                                   {% if not wallet.can_withdraw %}disabled{% endif %}>
-                            <small class="text-muted">{% trans "Enter amount between" %} {{ wallet.min_withdrawal_limit }} {% trans "and" %} {{ wallet.available_balance|floatformat:3 }}</small>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">{% trans "Withdrawal Amount (KD)" %}</label>
+                            <input type="number"
+                                   name="amount"
+                                   class="form-control form-control-lg"
+                                   step="0.001"
+                                   min="1.000"
+                                   max="{{ wallet.balance }}"
+                                   placeholder="0.000"
+                                   {% if wallet.balance < 1 %}disabled{% endif %}
+                                   required>
+                            <div class="form-text">
+                                {% trans "Enter amount between" %} 1.000 {% trans "and" %} {{ wallet.balance|floatformat:3 }} KD
+                            </div>
                         </div>
-                        
-                        <div class="mb-3">
-                            <label class="form-label">{% trans "Payment Method" %}</label>
-                            <select name="payment_method" class="form-select" required {% if not wallet.can_withdraw %}disabled{% endif %}>
-                                <option value="">{% trans "Select Method" %}</option>
-                                <option value="BANK">{% trans "Bank Transfer" %}</option>
-                                <option value="KNET">{% trans "KNET" %}</option>
-                                <option value="CASH">{% trans "Cash Pickup" %}</option>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">{% trans "Payment Method" %}</label>
+                            <select name="payment_method" class="form-select" required {% if wallet.balance < 1 %}disabled{% endif %}>
+                                <option value="">{% trans "-- Select Payment Method --" %}</option>
+                                <option value="bank_transfer">{% trans "🏦 Bank Transfer" %}</option>
+                                <option value="knet">{% trans "💳 KNET" %}</option>
+                                <option value="vodafone_cash">{% trans "📱 Vodafone Cash" %}</option>
+                                <option value="zain_cash">{% trans "📱 Zain Cash" %}</option>
+                                <option value="ooredoo_money">{% trans "📱 Ooredoo Money" %}</option>
                             </select>
                         </div>
-                        
-                        <div class="mb-3">
-                            <label class="form-label">{% trans "Payment Details" %}</label>
-                            <textarea name="payment_details" class="form-control" rows="3" 
-                                      placeholder="{% trans 'Enter bank account details or payment instructions' %}"
-                                      {% if not wallet.can_withdraw %}disabled{% endif %} required></textarea>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">{% trans "Payment Details" %}</label>
+                            <textarea name="account_details"
+                                      class="form-control"
+                                      rows="4"
+                                      placeholder="{% trans 'Enter bank account details or mobile money number' %}"
+                                      {% if wallet.balance < 1 %}disabled{% endif %}
+                                      required></textarea>
+                            <div class="form-text">
+                                {% trans "Example: Kuwait International Bank - Account: 1234567890 - IBAN: KW81CBKU0000000000001234567890" %}
+                            </div>
                         </div>
-                        
+
                         <div class="mb-4 form-check">
-                            <input type="checkbox" class="form-check-input" id="confirm" required {% if not wallet.can_withdraw %}disabled{% endif %}>
+                            <input type="checkbox" class="form-check-input" id="confirm" required {% if wallet.balance < 1 %}disabled{% endif %}>
                             <label class="form-check-label" for="confirm">
                                 {% trans "I confirm that the above information is correct and I want to proceed with the withdrawal." %}
                             </label>
                         </div>
-                        
+
                         <div class="d-flex justify-content-between">
-                            <a href="{% url 'wallet:wallet_detail' %}" class="btn btn-secondary">
+                            <a href="{% url 'wallet:wallet_detail' %}" class="btn btn-outline-secondary">
                                 <i class="fas fa-arrow-left me-2"></i>{% trans "Back to Wallet" %}
                             </a>
-                            <button type="submit" class="btn btn-primary" {% if not wallet.can_withdraw %}disabled{% endif %}>
-                                <i class="fas fa-paper-plane me-2"></i>{% trans "Submit Withdrawal Request" %}
+                            <button type="submit" class="btn btn-success" {% if wallet.balance < 1 %}disabled{% endif %}>
+                                <i class="fas fa-paper-plane me-2"></i>{% trans "Submit Request" %}
                             </button>
                         </div>
                     </form>
                 </div>
             </div>
-            
+
             <!-- Important Information -->
-            <div class="card mt-4">
-                <div class="card-header">
-                    <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>{% trans "Important Information" %}</h5>
-                </div>
+            <div class="card mt-4 border-0 bg-light">
                 <div class="card-body">
-                    <ul class="mb-0">
-                        <li>{% trans "Withdrawal requests are processed within 1-3 business days." %}</li>
-                        <li>{% trans "Bank transfers may take additional 1-2 business days." %}</li>
-                        <li>{% trans "You will receive email notification when your withdrawal is processed." %}</li>
-                        <li>{% trans "Minimum withdrawal amount is KD" %} {{ wallet.min_withdrawal_limit|floatformat:3 }}</li>
-                        <li>{% trans "Ensure your payment details are accurate to avoid delays." %}</li>
+                    <h6 class="fw-bold mb-3"><i class="fas fa-info-circle text-success me-2"></i>{% trans "Important Information" %}</h6>
+                    <ul class="small text-muted mb-0">
+                        <li class="mb-2">{% trans "Withdrawal requests are processed within 1-3 business days." %}</li>
+                        <li class="mb-2">{% trans "Minimum withdrawal amount is 1.000 KD." %}</li>
+                        <li class="mb-2">{% trans "Bank transfers may take additional 1-2 business days." %}</li>
+                        <li class="mb-2">{% trans "You will receive email notification when your withdrawal is processed." %}</li>
+                        <li class="mb-2">{% trans "Ensure your payment details are accurate to avoid delays." %}</li>
                     </ul>
                 </div>
             </div>
         </div>
     </div>
 </div>
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const withdrawForm = document.getElementById('withdrawForm');
+    const amountInput = document.querySelector('input[name="amount"]');
+    const paymentMethodSelect = document.querySelector('select[name="payment_method"]');
+    const accountDetailsTextarea = document.querySelector('textarea[name="account_details"]');
+    const confirmCheckbox = document.getElementById('confirm');
+    const submitButton = document.querySelector('button[type="submit"]');
+
+    // Enable/disable form based on balance
+    const walletBalance = parseFloat('{{ wallet.balance }}');
+    
+    function validateForm() {
+        if (!amountInput || !paymentMethodSelect || !accountDetailsTextarea || !confirmCheckbox) {
+            return false;
+        }
+        
+        const amount = parseFloat(amountInput.value) || 0;
+        const isAmountValid = amount >= 1.000 && amount <= walletBalance;
+        const isPaymentMethodSelected = paymentMethodSelect.value !== '';
+        const isAccountDetailsFilled = accountDetailsTextarea.value.trim() !== '';
+        const isConfirmed = confirmCheckbox.checked;
+        
+        return isAmountValid && isPaymentMethodSelected && isAccountDetailsFilled && isConfirmed;
+    }
+
+    // Update submit button state
+    function updateSubmitButton() {
+        if (submitButton) {
+            submitButton.disabled = !validateForm() || walletBalance < 1;
+        }
+    }
+
+    // Add event listeners
+    if (amountInput) {
+        amountInput.addEventListener('input', updateSubmitButton);
+        amountInput.addEventListener('change', updateSubmitButton);
+    }
+    
+    if (paymentMethodSelect) {
+        paymentMethodSelect.addEventListener('change', updateSubmitButton);
+    }
+    
+    if (accountDetailsTextarea) {
+        accountDetailsTextarea.addEventListener('input', updateSubmitButton);
+    }
+    
+    if (confirmCheckbox) {
+        confirmCheckbox.addEventListener('change', updateSubmitButton);
+    }
+
+    // Form submission
+    if (withdrawForm) {
+        withdrawForm.addEventListener('submit', function(e) {
+            const amount = parseFloat(amountInput.value);
+            const balance = parseFloat('{{ wallet.balance }}');
+            const minAmount = 1.000;
+
+            if (amount < minAmount) {
+                e.preventDefault();
+                alert('{% trans "Amount must be at least 1.000 KD" %}');
+                return false;
+            }
+
+            if (amount > balance) {
+                e.preventDefault();
+                alert('{% trans "Amount cannot exceed your available balance" %}');
+                return false;
+            }
+
+            if (!confirm('{% trans "Are you sure you want to submit this withdrawal request?" %}')) {
+                e.preventDefault();
+                return false;
+            }
+        });
+    }
+
+    // Initial validation
+    updateSubmitButton();
+});
+</script>
+{% endblock %}
 {% endblock %}

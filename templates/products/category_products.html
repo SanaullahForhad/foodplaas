@@ -14,7 +14,7 @@
             <li class="breadcrumb-item active">{{ category.name }}</li>
         </ol>
     </nav>
-    
+
     <!-- Category Header -->
     <div class="row mb-4">
         <div class="col-md-12">
@@ -29,14 +29,20 @@
                             <p class="lead mb-4">{{ category.description|default:'' }}</p>
                             <div class="d-flex align-items-center">
                                 <span class="badge bg-light text-dark p-3 me-3">
-                                    <i class="fas fa-box me-2"></i> {{ product_count }} {% trans "Products" %}
+                                    <i class="fas fa-box me-2"></i>
+                                    {% if page_obj %}
+                                        {{ page_obj.paginator.count }}
+                                    {% else %}
+                                        {{ products|length }}
+                                    {% endif %}
+                                    {% trans "Products" %}
                                 </span>
                             </div>
                         </div>
                         <div class="col-md-4 text-center">
                             {% if category.image %}
-                            <img src="{{ category.image.url }}" alt="{{ category.name }}" 
-                                 class="img-fluid rounded-circle" style="max-height: 150px;">
+                            <img src="{{ category.image.url }}" alt="{{ category.name }}"
+                                 class="img-fluid rounded-circle" style="max-height: 150px; width: 150px; object-fit: cover;">
                             {% elif category.icon %}
                             <i class="fas {{ category.icon }} fa-5x"></i>
                             {% endif %}
@@ -46,13 +52,13 @@
             </div>
         </div>
     </div>
-    
+
     <!-- Filter and Sort Bar -->
     <div class="row mb-4">
         <div class="col-md-12">
             <div class="card">
                 <div class="card-body">
-                    <form method="get" class="row g-3 align-items-end">
+                    <form method="get" class="row g-3 align-items-end" id="filter-form">
                         <div class="col-md-3">
                             <label class="form-label fw-bold">{% trans "Sort by" %}</label>
                             <select name="sort" class="form-select" onchange="this.form.submit()">
@@ -76,105 +82,307 @@
                             </button>
                         </div>
                         <div class="col-md-3 text-end">
-                            <p class="mb-0"><strong>{{ product_count }}</strong> {% trans "products found" %}</p>
+                            <p class="mb-0">
+                                <strong>
+                                    {% if page_obj %}
+                                        {{ page_obj.paginator.count }}
+                                    {% else %}
+                                        {{ products|length }}
+                                    {% endif %}
+                                </strong>
+                                {% trans "products found" %}
+                            </p>
                         </div>
                     </form>
                 </div>
             </div>
         </div>
     </div>
-    
-    <!-- Products Grid -->
-    <div class="row g-4">
-        {% for product in products %}
-        <div class="col-xl-3 col-lg-4 col-md-6">
-            <div class="card h-100 product-card border-0 shadow-sm">
-                <a href="{% url 'products:product_detail' product.slug %}">
-                    {% if product.image %}
-                    <img src="{{ product.image.url }}" class="card-img-top" alt="{{ product.name }}" 
-                         style="height: 200px; object-fit: cover;">
-                    {% else %}
-                    <div class="bg-light d-flex align-items-center justify-content-center" style="height: 200px;">
-                        <i class="fas fa-image fa-3x text-muted"></i>
-                    </div>
-                    {% endif %}
-                </a>
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-start mb-2">
-                        <span class="badge bg-success">{{ product.category.name }}</span>
-                        <small class="text-muted">MOQ: {{ product.minimum_order }} {{ product.get_unit_type_display }}</small>
-                    </div>
-                    <h6 class="card-title">
-                        <a href="{% url 'products:product_detail' product.slug %}" class="text-decoration-none text-dark">
-                            {{ product.name|truncatechars:35 }}
-                        </a>
-                    </h6>
-                    <div class="d-flex align-items-center mb-2">
-                        <div class="text-warning me-2">
-                            <i class="fas fa-star"></i>
-                            <i class="fas fa-star"></i>
-                            <i class="fas fa-star"></i>
-                            <i class="fas fa-star"></i>
-                            <i class="fas fa-star-half-alt"></i>
-                        </div>
-                        <small class="text-muted">({{ product.reviews.count }})</small>
-                    </div>
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <span class="fw-bold text-success fs-5">{{ product.price|floatformat:3 }} KD</span>
-                            <small class="text-muted d-block">/{{ product.get_unit_type_display }}</small>
-                        </div>
-                        {% if user.is_authenticated %}
-                        <button class="btn btn-sm btn-success add-to-cart-btn rounded-circle" 
-                                data-product-id="{{ product.id }}"
-                                data-product-name="{{ product.name }}"
-                                style="width: 40px; height: 40px;">
-                            <i class="fas fa-cart-plus"></i>
-                        </button>
-                        {% endif %}
-                    </div>
-                </div>
-                <div class="card-footer bg-white border-0 pt-0">
-                    <small class="text-muted">
-                        <i class="fas fa-store me-1"></i> {{ product.vendor.get_full_name|default:product.vendor.email|truncatechars:15 }}
-                    </small>
-                </div>
-            </div>
-        </div>
-        {% empty %}
-        <div class="col-12 text-center py-5">
-            <i class="fas fa-box-open fa-4x text-muted mb-3"></i>
-            <h3>{% trans "No products found" %}</h3>
-            <p class="text-muted">{% trans "There are no products in this category yet." %}</p>
-            <a href="{% url 'products:category_list' %}" class="btn btn-success">
-                <i class="fas fa-arrow-left me-1"></i> {% trans "Browse Other Categories" %}
-            </a>
-        </div>
-        {% endfor %}
-    </div>
-</div>
 
+    <!-- Products Grid -->
+    <div class="row g-4" id="products-grid">
+        {% if page_obj %}
+            {% for product in page_obj %}
+            <div class="col-xl-3 col-lg-4 col-md-6">
+                {% include 'products/includes/product_card.html' with product=product %}
+            </div>
+            {% endfor %}
+        {% else %}
+            {% for product in products %}
+            <div class="col-xl-3 col-lg-4 col-md-6">
+                {% include 'products/includes/product_card.html' with product=product %}
+            </div>
+            {% empty %}
+            <div class="col-12 text-center py-5">
+                <i class="fas fa-box-open fa-4x text-muted mb-3"></i>
+                <h3>{% trans "No products found" %}</h3>
+                <p class="text-muted">{% trans "There are no products in this category yet." %}</p>
+                <a href="{% url 'products:category_list' %}" class="btn btn-success">
+                    <i class="fas fa-arrow-left me-1"></i> {% trans "Browse Other Categories" %}
+                </a>
+            </div>
+            {% endfor %}
+        {% endif %}
+    </div>
+
+    <!-- Pagination -->
+    {% if page_obj and page_obj.has_other_pages %}
+    <nav aria-label="Page navigation" class="mt-5">
+        <ul class="pagination justify-content-center">
+            {% if page_obj.has_previous %}
+            <li class="page-item">
+                <a class="page-link" href="?page=1{% if sort_by %}&sort={{ sort_by }}{% endif %}{% if min_price %}&min_price={{ min_price }}{% endif %}{% if max_price %}&max_price={{ max_price }}{% endif %}" aria-label="First">
+                    <span aria-hidden="true">&laquo;&laquo;</span>
+                </a>
+            </li>
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if sort_by %}&sort={{ sort_by }}{% endif %}{% if min_price %}&min_price={{ min_price }}{% endif %}{% if max_price %}&max_price={{ max_price }}{% endif %}" aria-label="Previous">
+                    <span aria-hidden="true">&laquo;</span>
+                </a>
+            </li>
+            {% endif %}
+
+            {% for num in page_obj.paginator.page_range %}
+                {% if page_obj.number == num %}
+                <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ num }}{% if sort_by %}&sort={{ sort_by }}{% endif %}{% if min_price %}&min_price={{ min_price }}{% endif %}{% if max_price %}&max_price={{ max_price }}{% endif %}">{{ num }}</a>
+                </li>
+                {% endif %}
+            {% endfor %}
+
+            {% if page_obj.has_next %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if sort_by %}&sort={{ sort_by }}{% endif %}{% if min_price %}&min_price={{ min_price }}{% endif %}{% if max_price %}&max_price={{ max_price }}{% endif %}" aria-label="Next">
+                    <span aria-hidden="true">&raquo;</span>
+                </a>
+            </li>
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% if sort_by %}&sort={{ sort_by }}{% endif %}{% if min_price %}&min_price={{ min_price }}{% endif %}{% if max_price %}&max_price={{ max_price }}{% endif %}" aria-label="Last">
+                    <span aria-hidden="true">&raquo;&raquo;</span>
+                </a>
+            </li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('Category products page loaded');
+
+    // ফেচ কার্ট কাউন্ট ফাংশন
+    function fetchCartCount() {
+        fetch('/orders/cart/count/', {
+            method: 'GET',
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'Cache-Control': 'no-cache'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data && typeof data.count !== 'undefined') {
+                updateCartCountDisplay(data.count);
+            }
+        })
+        .catch(error => {
+            console.error('Error fetching cart count:', error);
+        });
+    }
+
+    // কার্ট কাউন্ট ডিসপ্লে আপডেট ফাংশন
+    function updateCartCountDisplay(count) {
+        const cartCountElements = document.querySelectorAll('.cart-count');
+        cartCountElements.forEach(el => {
+            el.textContent = count;
+            el.classList.add('cart-count-update');
+            setTimeout(() => {
+                el.classList.remove('cart-count-update');
+            }, 300);
+        });
+    }
+
+    // বাটন স্টেট ম্যানেজমেন্ট
+    function setButtonState(button, state) {
+        const btnText = button.querySelector('.btn-text');
+        const loadingSpinner = button.querySelector('.loading-spinner');
+        const successCheck = button.querySelector('.success-check');
+        
+        // সব স্টেট লুকান
+        if (btnText) btnText.classList.add('d-none');
+        if (loadingSpinner) loadingSpinner.classList.add('d-none');
+        if (successCheck) successCheck.classList.add('d-none');
+        
+        // রিকোয়েস্টেড স্টেট দেখান
+        if (state === 'loading') {
+            loadingSpinner.classList.remove('d-none');
+            button.disabled = true;
+        } else if (state === 'success') {
+            successCheck.classList.remove('d-none');
+            button.disabled = false;
+            
+            // 2 সেকেন্ড পর প্রিমারি স্টেটে ফিরে যান
+            setTimeout(() => {
+                btnText.classList.remove('d-none');
+                button.disabled = false;
+            }, 2000);
+        } else {
+            btnText.classList.remove('d-none');
+            button.disabled = false;
+        }
+    }
+
+    // Add to cart functionality
+    document.querySelectorAll('.add-to-cart-btn').forEach(button => {
+        button.addEventListener('click', function(e) {
+            e.preventDefault();
+            const productId = this.dataset.productId;
+            const productName = this.dataset.productName;
+            
+            console.log(`Adding product ${productName} to cart`);
+
+            // লোডিং স্টেট দেখান
+            setButtonState(this, 'loading');
+
+            fetch(`/orders/cart/add/${productId}/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': '{{ csrf_token }}',
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                console.log('Add to cart response:', data);
+                
+                if (data.success) {
+                    // কার্ট কাউন্ট আপডেট করুন
+                    if (data.count !== undefined) {
+                        updateCartCountDisplay(data.count);
+                    }
+                    
+                    // সাকসেস স্টেট দেখান
+                    setButtonState(this, 'success');
+                    
+                    // ছোট নোটিফিকেশন দেখান (ঐচ্ছিক)
+                    showMiniNotification(productName);
+                } else {
+                    // এরর স্টেট - প্রিমারি স্টেটে ফিরে যান
+                    setButtonState(this, 'default');
+                    alert(data.message || 'Failed to add to cart');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                setButtonState(this, 'default');
+                alert('Failed to add to cart');
+            });
+        });
+    });
+
+    // মিনি নোটিফিকেশন ফাংশন (ছোট এবং কম ইন্ট্রুসিভ)
+    function showMiniNotification(productName) {
+        // চেক করুন নোটিফিকেশন এলিমেন্ট আগে থেকে আছে কিনা
+        let miniNote = document.querySelector('.mini-notification');
+        if (!miniNote) {
+            miniNote = document.createElement('div');
+            miniNote.className = 'mini-notification';
+            document.body.appendChild(miniNote);
+        }
+        
+        // নোটিফিকেশন দেখান
+        miniNote.innerHTML = `<i class="fas fa-check-circle me-1"></i> ${productName} added`;
+        miniNote.classList.add('show');
+        
+        // 2 সেকেন্ড পর হাইড করুন
+        setTimeout(() => {
+            miniNote.classList.remove('show');
+        }, 2000);
+    }
+
+    // Initial cart count fetch on page load
+    fetchCartCount();
+
+    // Listen for cart updates from other pages
+    window.addEventListener('cart-updated', function(e) {
+        if (e.detail && e.detail.count !== undefined) {
+            updateCartCountDisplay(e.detail.count);
+        }
+    });
+});
+</script>
+
+<!-- কাস্টম স্টাইল -->
 <style>
-    .product-card {
-        transition: transform 0.3s, box-shadow 0.3s;
-    }
-    .product-card:hover {
-        transform: translateY(-5px);
-        box-shadow: 0 10px 30px rgba(0,0,0,0.1) !important;
-    }
-    .product-card:hover .card-img-top {
-        transform: scale(1.05);
-        transition: transform 0.5s;
-    }
-    .card-img-top {
-        transition: transform 0.5s;
-    }
-    .add-to-cart-btn {
-        transition: all 0.3s;
-    }
-    .add-to-cart-btn:hover {
-        transform: scale(1.1);
-        background-color: #145214 !important;
-    }
+/* মিনি নোটিফিকেশন */
+.mini-notification {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: linear-gradient(135deg, #1A5D1A, #2A7D2A);
+    color: white;
+    padding: 8px 16px;
+    border-radius: 50px;
+    font-size: 14px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    transform: translateY(100px);
+    opacity: 0;
+    transition: all 0.3s ease;
+    z-index: 9999;
+    border: 1px solid rgba(255,255,255,0.1);
+}
+
+.mini-notification.show {
+    transform: translateY(0);
+    opacity: 1;
+}
+
+.mini-notification i {
+    color: #C1F24D;
+}
+
+/* বাটন ট্রানজিশন */
+.add-to-cart-btn {
+    position: relative;
+    overflow: hidden;
+    transition: all 0.3s ease;
+}
+
+.add-to-cart-btn .btn-text,
+.add-to-cart-btn .loading-spinner,
+.add-to-cart-btn .success-check {
+    transition: all 0.3s ease;
+}
+
+.add-to-cart-btn:not(:disabled):hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+/* কার্ট কাউন্ট এনিমেশন */
+.cart-count-update {
+    animation: cartPulse 0.3s ease;
+}
+
+@keyframes cartPulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.3); background-color: #C1F24D; color: #1A5D1A; }
+    100% { transform: scale(1); }
+}
+
+/* লোডিং স্পিনার */
+.fa-spinner {
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
 </style>
 {% endblock %}

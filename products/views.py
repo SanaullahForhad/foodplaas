@@ -10,11 +10,13 @@ from django.utils import timezone
 from datetime import timedelta
 from django.http import JsonResponse
 from django.contrib.auth.decorators import user_passes_test
+from .models import Product, ProductReview
+from orders.models import OrderItem
 from django.utils.text import slugify
+from decimal import Decimal
 from django.contrib.auth import get_user_model
 import uuid
 import json
-
 from .models import Product, Category, ProductReview
 
 User = get_user_model()
@@ -69,67 +71,118 @@ def home_page(request):
 
     return render(request, 'base/home.html', context)
 
-
 def product_list(request):
-    """Display all products with filtering and sorting"""
-    products = Product.objects.filter(status='APPROVED', is_active=True)
+    """Display all approved products with filters"""
+    try:
+        # Base queryset
+        products = Product.objects.filter(
+            is_active=True,
+            status='APPROVED'
+        ).select_related('category', 'vendor')
 
-    # Filter by category
-    category_slug = request.GET.get('category')
-    if category_slug:
-        try:
-            category = Category.objects.get(slug=category_slug)
-            products = products.filter(category=category)
-        except Category.DoesNotExist:
-            pass
+        # Category filter - ফিক্স করছি
+        category_val = request.GET.get('category')
+        if category_val:
+            # যদি মানটি UUID এর মতো না হয়, তবে আমরা স্লাগ বা নাম দিয়ে খুঁজবো
+            try:
+                # প্রথমে চেষ্টা করি এটি UUID কি না দেখতে
+                import uuid
+                uuid.UUID(str(category_val))
+                products = products.filter(category_id=category_val)
+            except (ValueError, AttributeError):
+                # যদি UUID না হয় (যেমন: 'fish-meat'), তবে স্লাগ দিয়ে ফিল্টার করবো
+                products = products.filter(category__slug=category_val)
 
-    # Filter by price range
-    min_price = request.GET.get('min_price')
-    max_price = request.GET.get('max_price')
-    if min_price:
-        try:
-            products = products.filter(price__gte=float(min_price))
-        except ValueError:
-            pass
-    if max_price:
-        try:
-            products = products.filter(price__lte=float(max_price))
-        except ValueError:
-            pass
+        # Search filter
+        query = request.GET.get('q')
+        if query:
+            products = products.filter(
+                Q(name__icontains=query) |
+                Q(description__icontains=query) |
+                Q(category__name__icontains=query)
+            )
 
-    # Sort products
-    sort_by = request.GET.get('sort', '')
-    if sort_by == 'price_asc':
-        products = products.order_by('price')
-    elif sort_by == 'price_desc':
-        products = products.order_by('-price')
-    elif sort_by == 'newest':
-        products = products.order_by('-created_at')
-    elif sort_by == 'popular':
-        products = products.order_by('-view_count')
+        # Price range filter
+        min_price = request.GET.get('min_price')
+        if min_price:
+            try:
+                products = products.filter(price__gte=float(min_price))
+            except ValueError:
+                pass
 
-    # Search
-    search_query = request.GET.get('q')
-    if search_query:
-        products = products.filter(
-            Q(name__icontains=search_query) |
-            Q(description__icontains=search_query) |
-            Q(sku__icontains=search_query) |
-            Q(vendor__company_name__icontains=search_query)
-        )
+        max_price = request.GET.get('max_price')
+        if max_price:
+            try:
+                products = products.filter(price__lte=float(max_price))
+            except ValueError:
+                pass
 
-    # Pagination
-    paginator = Paginator(products, 12)
-    page_number = request.GET.get('page')
-    page_obj = paginator.get_page(page_number)
+        # Sorting - 'sold_count' ফিল্ড নেই বলে পরিবর্তন করছি
+        sort_by = request.GET.get('sort', 'newest')
+        if sort_by == 'price_asc':
+            products = products.order_by('price')
+        elif sort_by == 'price_desc':
+            products = products.order_by('-price')
+        elif sort_by == 'name':
+            products = products.order_by('name')
+        elif sort_by == 'popular':
+            # 'sold_count' না থাকলে '-view_count' ব্যবহার করুন
+            # যদি view_count ও না থাকে, তাহলে '-created_at' ব্যবহার করুন
+            products = products.order_by('-view_count', '-created_at')
+        else:  # newest
+            products = products.order_by('-created_at')
 
-    context = {
-        'products': page_obj,
-        'categories': Category.objects.filter(is_active=True),
-        'total_products': products.count(),
-    }
-    return render(request, 'products/product_list.html', context)
+        # Pagination
+        paginator = Paginator(products, 12)
+        page_number = request.GET.get('page')
+        page_obj = paginator.get_page(page_number)
 
+        # Get all active categories for filter sidebar - এনোটেশন ঠিক করছি
+        categories = Category.objects.filter(is_active=True)
+        
+        # ক্যাটাগরির জন্য আলাদাভাবে product_count যোগ করুন (ডিকশনারি হিসেবে)
+        categories_with_counts = []
+        for category in categories:
+            count = Product.objects.filter(
+                category=category,
+                is_active=True,
+                status='APPROVED'
+            ).count()
+            
+            categories_with_counts.append({
+                'id': category.id,
+                'name': category.name,
+                'slug': category.slug,
+                'product_count': count,
+            })
+
+        context = {
+            'page_obj': page_obj,
+            'categories': categories_with_counts,  # পরিবর্তিত
+            'sort_by': sort_by,
+            'query': query,
+            'min_price': min_price,
+            'max_price': max_price,
+            'selected_category': category_val,
+            'total_products': products.count(),
+            'CURRENCY_SYMBOL': 'KD',
+        }
+
+        return render(request, 'products/product_list.html', context)
+
+    except Exception as e:
+        print(f"Product list error: {e}")
+        import traceback
+        traceback.print_exc()
+
+        context = {
+            'page_obj': [],
+            'categories': [],
+            'sort_by': 'newest',
+            'total_products': 0,
+            'CURRENCY_SYMBOL': 'KD',
+        }
+        return render(request, 'products/product_list.html', context)
 
 def category_products(request, category_slug):
     """Display products for a specific category (by slug string)"""
@@ -140,44 +193,64 @@ def category_products(request, category_slug):
     categories = Category.objects.filter(
         Q(slug=category_slug) | Q(parent__slug=category_slug)
     )
+    
     products = Product.objects.filter(
         category__in=categories,
         is_active=True,
-        status='APPROVED'
-    ).select_related('category', 'vendor')
+        status='APPROVED'  # শুধু অ্যাপ্রুভড প্রোডাক্ট
+    ).select_related('category', 'vendor').distinct()
 
     # ফিল্টারিং অপশন
     sort_by = request.GET.get('sort', 'newest')
     min_price = request.GET.get('min_price')
     max_price = request.GET.get('max_price')
 
-    # সর্টিং
+    # প্রাইস ফিল্টার
+    if min_price:
+        try:
+            products = products.filter(price__gte=float(min_price))
+        except ValueError:
+            pass
+    
+    if max_price:
+        try:
+            products = products.filter(price__lte=float(max_price))
+        except ValueError:
+            pass
+
+    # সর্টিং অপশন
     if sort_by == 'price_low':
         products = products.order_by('price')
     elif sort_by == 'price_high':
         products = products.order_by('-price')
+    elif sort_by == 'name':
+        products = products.order_by('name')
     elif sort_by == 'popular':
-        products = products.annotate(order_count=Count('orderitem')).order_by('-order_count')
+        products = products.order_by('-sold_count', '-created_at')
     else:  # newest
         products = products.order_by('-created_at')
 
-    # প্রাইস ফিল্টার
-    if min_price:
-        products = products.filter(price__gte=min_price)
-    if max_price:
-        products = products.filter(price__lte=max_price)
+    # প্যাজিনেশন
+    from django.core.paginator import Paginator
+    paginator = Paginator(products, 12)  # 12 products per page
+    page_number = request.GET.get('page')
+    page_obj = paginator.get_page(page_number)
+
+    # ক্যাটাগরির সাবক্যাটাগরি
+    subcategories = Category.objects.filter(parent=category, is_active=True)
 
     context = {
         'category': category,
-        'products': products,
-        'product_count': products.count(),
+        'page_obj': page_obj,
+        'subcategories': subcategories,
+        'products': page_obj.object_list,
         'sort_by': sort_by,
         'min_price': min_price,
         'max_price': max_price,
+        'total_products': products.count(),
     }
 
     return render(request, 'products/category_products.html', context)
-
 
 def category_list(request):
     """Display all categories with product counts"""
@@ -284,6 +357,85 @@ def product_detail(request, slug):
 
     return render(request, 'products/product_detail.html', context)
 
+from django.http import JsonResponse
+from django.template.loader import render_to_string
+
+def product_list_ajax(request):
+    """AJAX endpoint for product list with filters"""
+    try:
+        # Same filtering logic as product_list but returns JSON
+        products = Product.objects.filter(
+            is_active=True,
+            status='APPROVED'
+        ).select_related('category', 'vendor')
+
+        # Category filter
+        categories = request.GET.get('categories', '')
+        if categories and categories != 'all':
+            category_list = categories.split(',')
+            products = products.filter(category__slug__in=category_list)
+
+        # Price range
+        min_price = request.GET.get('min_price')
+        if min_price:
+            try:
+                products = products.filter(price__gte=float(min_price))
+            except ValueError:
+                pass
+
+        max_price = request.GET.get('max_price')
+        if max_price:
+            try:
+                products = products.filter(price__lte=float(max_price))
+            except ValueError:
+                pass
+
+        # Sorting
+        sort_by = request.GET.get('sort', 'newest')
+        if sort_by == 'price_asc':
+            products = products.order_by('price')
+        elif sort_by == 'price_desc':
+            products = products.order_by('-price')
+        elif sort_by == 'name':
+            products = products.order_by('name')
+        elif sort_by == 'popular':
+            products = products.order_by('-view_count', '-created_at')
+        else:
+            products = products.order_by('-created_at')
+
+        # Pagination
+        from django.core.paginator import Paginator
+        paginator = Paginator(products, 12)
+        page = request.GET.get('page', 1)
+        page_obj = paginator.get_page(page)
+
+        # Render HTML
+        html = render_to_string('products/includes/product_grid.html', {
+            'page_obj': page_obj,
+        }, request=request)
+
+        # Pagination info
+        pagination = {
+            'has_previous': page_obj.has_previous(),
+            'has_next': page_obj.has_next(),
+            'previous_page': page_obj.previous_page_number() if page_obj.has_previous() else None,
+            'next_page': page_obj.next_page_number() if page_obj.has_next() else None,
+            'current_page': page_obj.number,
+            'total_pages': paginator.num_pages,
+        }
+
+        return JsonResponse({
+            'success': True,
+            'html': html,
+            'pagination': pagination,
+        })
+
+    except Exception as e:
+        print(f"Product list AJAX error: {e}")
+        return JsonResponse({
+            'success': False,
+            'error': str(e)
+        }, status=500)
 
 def quick_view(request, slug):
     """Quick view for product modal"""
@@ -442,25 +594,47 @@ def add_review(request, product_id):
             messages.error(request, _('Please provide both rating and comment.'))
             return redirect('products:product_detail', slug=product.slug)
 
+        # Validate rating range
         try:
-            # Create review
+            rating_int = int(rating)
+            if rating_int < 1 or rating_int > 5:
+                messages.error(request, _('Rating must be between 1 and 5.'))
+                return redirect('products:product_detail', slug=product.slug)
+        except ValueError:
+            messages.error(request, _('Invalid rating value.'))
+            return redirect('products:product_detail', slug=product.slug)
+
+        try:
+            # Check if user purchased this product (for verified purchase)
+            from orders.models import OrderItem
+            has_purchased = OrderItem.objects.filter(
+                order__user=request.user,
+                product=product,
+                order__status='DELIVERED'
+            ).exists()
+
+            # Create review - is_approved ফিল্ড নেই, তাই সরিয়ে দিয়েছি
             review = ProductReview.objects.create(
                 id=uuid.uuid4(),
                 product=product,
                 user=request.user,
-                rating=int(rating),
+                rating=rating_int,
                 title=title,
                 comment=comment,
-                is_approved=False
+                is_verified_purchase=has_purchased
+                # is_approved=False  # এই লাইনটি সরিয়ে দিয়েছি
             )
 
             messages.success(request, _('Thank you for your review!'))
 
         except Exception as e:
             messages.error(request, _('Error submitting review. Please try again.'))
+            print(f"Review error: {e}")
 
         return redirect('products:product_detail', slug=product.slug)
-
+    
+    # If not POST, redirect to product detail
+    return redirect('products:product_detail', slug=product.slug)
 
 @login_required
 def my_reviews(request):
@@ -565,16 +739,40 @@ def vendor_products(request):
     }
     return render(request, 'products/vendor_products.html', context)
 
+def vendor_public_products(request, vendor_id):
+    """Display products by specific vendor for public viewing"""
+    try:
+        from users.models import User
+        vendor = get_object_or_404(User, id=vendor_id, role='VENDOR', is_active=True)
+        
+        products = Product.objects.filter(
+            vendor=vendor,
+            is_active=True,
+            status='APPROVED'
+        ).select_related('category')
+        
+        context = {
+            'vendor': vendor,
+            'products': products,
+            'total_products': products.count(),
+        }
+        
+        return render(request, 'products/vendor_public_products.html', context)
+        
+    except Exception as e:
+        print(f"Vendor public products error: {e}")
+        messages.error(request, _('Vendor not found.'))
+        return redirect('products:product_list')
 
 @login_required
 @user_passes_test(lambda u: u.is_vendor)
 def add_product(request):
-    """Add new product"""
-    from .models import Category
+    """Add new product with multiple images"""
+    from .models import Category, ProductImage
 
     if request.method == 'POST':
         try:
-            # ফর্ম ডাটা সংগ্রহ করুন
+            # Form data collection
             name = request.POST.get('name')
             name_ar = request.POST.get('name_ar', '')
             category_id = request.POST.get('category')
@@ -591,25 +789,25 @@ def add_product(request):
             low_stock_threshold = request.POST.get('low_stock_threshold', 5)
             status = request.POST.get('status', 'DRAFT')
 
-            # ভ্যালিডেশন
+            # Validation
             if not all([name, category_id, price]):
-                messages.error(request, _('Please fill in all required fields'))
+                messages.error(request, 'Please fill in all required fields')
                 return redirect('products:add_product')
 
-            # ক্যাটাগরি পান
+            # Get category
             try:
                 category = Category.objects.get(id=category_id)
             except Category.DoesNotExist:
-                messages.error(request, _('Invalid category selected'))
+                messages.error(request, 'Invalid category selected')
                 return redirect('products:add_product')
 
-            # ইউনিক SKU জেনারেট করুন যদি না থাকে
+            # Generate unique SKU if not provided
             if not sku:
                 import random
                 import string
                 sku = ''.join(random.choices(string.ascii_uppercase + string.digits, k=8))
 
-            # প্রোডাক্ট তৈরি করুন
+            # Create product
             product = Product(
                 id=uuid.uuid4(),
                 vendor=request.user,
@@ -631,26 +829,38 @@ def add_product(request):
                 status=status
             )
 
-            # ইমেজ আপলোড থাকলে সেট করুন
+            # Handle main image
             if 'image' in request.FILES:
                 product.image = request.FILES['image']
 
-            # সেভ করুন
+            # Save product first to get ID
             product.save()
 
-            # সাকসেস মেসেজ
+            # Handle additional images
+            additional_images = request.FILES.getlist('additional_images')
+            for index, img in enumerate(additional_images):
+                ProductImage.objects.create(
+                    id=uuid.uuid4(),
+                    product=product,
+                    image=img,
+                    is_primary=(index == 0 and not product.image)  # প্রথম ছবি primary যদি main image না থাকে
+                )
+
+            # Success message
             if status == 'PENDING':
-                messages.success(request, _('Product submitted for approval successfully!'))
+                messages.success(request, 'Product submitted for approval successfully!')
             else:
-                messages.success(request, _('Product saved as draft successfully!'))
+                messages.success(request, 'Product saved as draft successfully!')
 
             return redirect('products:vendor_products')
 
         except Exception as e:
             messages.error(request, f'Error: {str(e)}')
+            import traceback
+            traceback.print_exc()
             return redirect('products:add_product')
 
-    # GET রিকোয়েস্ট - ফর্ম দেখান
+    # GET request - show form
     categories = Category.objects.filter(is_active=True)
     context = {
         'categories': categories,
@@ -658,17 +868,17 @@ def add_product(request):
     }
     return render(request, 'products/product_form.html', context)
 
-
 @login_required
 @user_passes_test(lambda u: u.is_vendor)
 def edit_product(request, product_id):
-    """Edit existing product"""
+    """Edit existing product with multiple images"""
     product = get_object_or_404(Product, id=product_id, vendor=request.user)
 
-    from .models import Category
+    from .models import Category, ProductImage
 
     if request.method == 'POST':
         try:
+            # Update basic fields
             product.name = request.POST.get('name', product.name)
             product.name_ar = request.POST.get('name_ar', product.name_ar)
             product.description = request.POST.get('description', product.description)
@@ -684,45 +894,97 @@ def edit_product(request, product_id):
             product.origin_ar = request.POST.get('origin_ar', product.origin_ar)
             product.sku = request.POST.get('sku', product.sku)
 
-            # Handle image
+            # Handle main image
             if 'image' in request.FILES:
+                # Delete old main image if exists
+                if product.image:
+                    product.image.delete(save=False)
                 product.image = request.FILES['image']
 
-            # If editing, reset status to pending for admin approval
+            # Handle additional images
+            additional_images = request.FILES.getlist('additional_images')
+            for img in additional_images:
+                ProductImage.objects.create(
+                    id=uuid.uuid4(),
+                    product=product,
+                    image=img
+                )
+
+            # Handle image deletions
+            delete_images = request.POST.getlist('delete_images')
+            for img_id in delete_images:
+                try:
+                    img = ProductImage.objects.get(id=img_id, product=product)
+                    img.delete()
+                except ProductImage.DoesNotExist:
+                    pass
+
+            # Set status to pending if submitted for approval
             if 'status' in request.POST and request.POST['status'] == 'PENDING':
                 product.status = 'PENDING'
 
             product.save()
 
-            messages.success(request, _('Product updated successfully!'))
+            messages.success(request, 'Product updated successfully!')
 
         except Exception as e:
             messages.error(request, f'Error: {str(e)}')
+            import traceback
+            traceback.print_exc()
 
         return redirect('products:vendor_products')
 
     categories = Category.objects.filter(is_active=True)
+    additional_images = ProductImage.objects.filter(product=product)
 
     context = {
         'product': product,
         'categories': categories,
         'unit_choices': Product.UNIT_CHOICES,
+        'additional_images': additional_images,
     }
     return render(request, 'products/product_form.html', context)
-
 
 @login_required
 @user_passes_test(lambda u: u.is_vendor)
 def delete_product(request, product_id):
     """Delete product"""
-    product = get_object_or_404(Product, id=product_id, vendor=request.user)
+    try:
+        product = get_object_or_404(Product, id=product_id, vendor=request.user)
 
-    if request.method == 'POST':
-        product.delete()
-        messages.success(request, _('Product deleted successfully.'))
+        if request.method == 'POST':
+            # ডিলিট করার আগে প্রোডাক্টের তথ্য সংরক্ষণ করুন
+            product_name = product.name
+            
+            # প্রোডাক্ট ডিলিট করুন
+            product.delete()
+            
+            # AJAX রিকোয়েস্ট চেক করুন
+            if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+                return JsonResponse({
+                    'success': True,
+                    'message': _(f'Product "{product_name}" deleted successfully.')
+                })
+            else:
+                messages.success(request, _(f'Product "{product_name}" deleted successfully.'))
+                return redirect('products:vendor_products')
 
-    return redirect('products:vendor_products')
+        # GET রিকোয়েস্ট হলে কনফার্মেশন পেজ দেখান
+        context = {
+            'product': product,
+        }
+        return render(request, 'products/confirm_delete.html', context)
 
+    except Exception as e:
+        print(f"Delete product error: {e}")
+        if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+            return JsonResponse({
+                'success': False,
+                'message': _('Error deleting product.')
+            }, status=500)
+        else:
+            messages.error(request, _('Error deleting product.'))
+            return redirect('products:vendor_products')
 
 @login_required
 @user_passes_test(lambda u: u.is_vendor)
@@ -1103,6 +1365,82 @@ def admin_category_bulk_action(request):
 
     return redirect('products:admin_category_list')
 
+@login_required
+def add_review(request, product_id):
+    """Add or update a product review"""
+    product = get_object_or_404(Product, id=product_id, is_active=True, status='APPROVED')
+    
+    if request.method == 'POST':
+        rating = request.POST.get('rating')
+        title = request.POST.get('title', '')
+        comment = request.POST.get('comment', '')
+        
+        # Validate rating
+        if not rating or not rating.isdigit() or int(rating) < 1 or int(rating) > 5:
+            messages.error(request, _('Please provide a valid rating (1-5 stars).'))
+            return redirect('products:product_detail', slug=product.slug)
+        
+        # Check if user already reviewed this product
+        existing_review = ProductReview.objects.filter(product=product, user=request.user).first()
+        
+        # Check if user purchased this product (for verified purchase)
+        has_purchased = OrderItem.objects.filter(
+            order__user=request.user,
+            product=product,
+            order__status='DELIVERED'
+        ).exists()
+        
+        if existing_review:
+            # Update existing review
+            existing_review.rating = int(rating)
+            existing_review.title = title
+            existing_review.comment = comment
+            existing_review.is_verified_purchase = has_purchased
+            existing_review.save()
+            messages.success(request, _('Your review has been updated.'))
+        else:
+            # Create new review
+            ProductReview.objects.create(
+                product=product,
+                user=request.user,
+                rating=int(rating),
+                title=title,
+                comment=comment,
+                is_verified_purchase=has_purchased
+            )
+            messages.success(request, _('Thank you for your review!'))
+        
+        return redirect('products:product_detail', slug=product.slug)
+    
+    return redirect('products:product_detail', slug=product.slug)
+
+
+@login_required
+def delete_review(request, review_id):
+    """Delete a user's own review"""
+    review = get_object_or_404(ProductReview, id=review_id, user=request.user)
+    
+    if request.method == 'POST':
+        product_slug = review.product.slug
+        review.delete()
+        messages.success(request, _('Your review has been deleted.'))
+        return redirect('products:product_detail', slug=product_slug)
+    
+    return redirect('products:product_detail', slug=review.product.slug)
+
+
+@login_required
+def my_reviews(request):
+    """Show all reviews by the current user"""
+    reviews = ProductReview.objects.filter(user=request.user).select_related('product').order_by('-created_at')
+    
+    context = {
+        'reviews': reviews,
+        'total_reviews': reviews.count(),
+        'average_rating': reviews.aggregate(Avg('rating'))['rating__avg'] or 0,
+    }
+    
+    return render(request, 'products/my_reviews.html', context)
 
 # ==================== HELPER FUNCTIONS ====================
 

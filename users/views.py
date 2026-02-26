@@ -6,6 +6,7 @@ from django.http import JsonResponse, HttpResponse
 from django.utils.translation import gettext as _
 from django.contrib.auth import get_user_model
 from django.db import transaction, IntegrityError
+from django.contrib.auth import authenticate, login
 from django.db.models import Sum, Count, Q
 from django.contrib.auth import update_session_auth_hash
 import random
@@ -19,12 +20,13 @@ from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph
 from reportlab.lib.styles import getSampleStyleSheet
 from django.utils import timezone
 from datetime import timedelta
+from django.views.decorators.csrf import csrf_protect
 from products.models import Product
 from django.contrib.auth.decorators import user_passes_test
 from django.db import IntegrityError, transaction
 from django.urls import reverse
 from .models import User
-
+from django.shortcuts import render, redirect
 
 # Import models
 User = get_user_model()
@@ -173,6 +175,48 @@ def dashboard(request):
 
     return render(request, template, context)
 
+@csrf_protect
+def custom_login(request):
+    if request.method == 'POST':
+        email = request.POST.get('username')
+        password = request.POST.get('password')
+        remember_me = request.POST.get('remember_me')
+        
+        # Authenticate user
+        user = authenticate(request, username=email, password=password)
+        
+        if user is not None:
+            login(request, user)
+            
+            # Session expiry based on remember me
+            if not remember_me:
+                # Session expires when browser closes
+                request.session.set_expiry(0)
+            else:
+                # Session lasts for 2 weeks (1209600 seconds)
+                request.session.set_expiry(1209600)
+            
+            messages.success(request, _('Login successful! Welcome back.'))
+            
+            # Get next parameter if exists
+            next_url = request.POST.get('next') or request.GET.get('next')
+            
+            # Role-based redirect
+            if next_url:
+                return redirect(next_url)
+            elif user.is_superuser or user.is_staff:
+                return redirect('admin:index')
+            elif hasattr(user, 'role') and user.role == 'VENDOR':
+                return redirect('users:vendor_dashboard')
+            elif hasattr(user, 'role') and user.role == 'AFFILIATE':
+                return redirect('users:affiliate_dashboard')
+            else:
+                return redirect('users:customer_dashboard')
+        else:
+            messages.error(request, _('Invalid email or password. Please try again.'))
+    
+    return render(request, 'users/login.html')
+
 def register(request):
     """Customer registration"""
     if request.method == 'POST':
@@ -231,23 +275,29 @@ def register(request):
 def vendor_registration_status(request):
     """Vendor registration status page"""
     user = request.user
-    
+
     # Check if user is vendor
     if user.role != User.Role.VENDOR:
         messages.error(request, _('You are not registered as a vendor.'))
         return redirect('home')
-    
+
     # Calculate estimated approval time
     from datetime import datetime, timedelta
     registration_date = user.date_joined
     estimated_approval = registration_date + timedelta(hours=48)  # 48 hours review time
-    
+
     # Check if already approved
     is_approved = user.is_verified
+
+    # Generate vendor ID - UUID ইস্যু ফিক্স
+    # user.id যদি UUID হয়, তাহলে integer-এ কনভার্ট করে নিন
+    if hasattr(user.id, 'int'):  # UUID objects have int attribute
+        user_id_int = user.id.int
+    else:
+        user_id_int = int(user.id)  # try to convert to int
     
-    # Generate vendor ID
-    vendor_id = f"VENDOR-{user.id:06d}-{user.date_joined.strftime('%Y%m')}"
-    
+    vendor_id = f"VENDOR-{user_id_int:06d}-{user.date_joined.strftime('%Y%m')}"
+
     context = {
         'user': user,
         'vendor_id': vendor_id,
@@ -259,7 +309,7 @@ def vendor_registration_status(request):
         'status_text': _('Approved') if is_approved else _('Pending Review'),
         'business_id': 'HKO-001',
     }
-    
+
     return render(request, 'users/vendor_status.html', context)
 
 def vendor_register(request):
@@ -308,9 +358,23 @@ def vendor_register(request):
                 from django.contrib.auth import login
                 login(request, user)
 
+                # সেশন থেকে পুরোনো কার্ট ইউজারের সাথে লিংক করুন (যদি থাকে)
+                session_key = request.session.session_key
+                if session_key:
+                    try:
+                        from orders.models import Cart
+                        anonymous_cart = Cart.objects.filter(session_key=session_key, user__isnull=True).first()
+                        if anonymous_cart:
+                            anonymous_cart.user = user
+                            anonymous_cart.session_key = None
+                            anonymous_cart.save()
+                            print(f"Anonymous cart {anonymous_cart.id} linked to user {user.id}")
+                    except Exception as e:
+                        print(f"Error linking cart: {e}")
+
                 messages.success(request, _('Welcome to Foodplaas! Your vendor registration has been submitted successfully.'))
                 messages.info(request, _('Our team will review your application within 24-48 hours.'))
-                
+
                 # Redirect to vendor status page
                 return redirect('users:vendor_status')
 
@@ -318,6 +382,7 @@ def vendor_register(request):
             messages.error(request, _('Registration failed due to database error. Please try again.'))
             return render(request, 'users/vendor_register.html')
         except Exception as e:
+            print(f"Registration error: {e}")
             messages.error(request, _('Registration failed. Please try again.'))
             return render(request, 'users/vendor_register.html')
 
@@ -457,22 +522,62 @@ def profile(request):
 
 @login_required
 def edit_profile(request):
-    """Edit user profile"""
+    """Edit user profile and its associated UserProfile model"""
+    user = request.user
+
+    # প্রোফাইল অবজেক্টটি নিশ্চিত করুন (যদি না থাকে তবে তৈরি হবে)
+    from .models import UserProfile
+    profile, created = UserProfile.objects.get_or_create(user=user)
+
     if request.method == 'POST':
-        user = request.user
-        user.first_name = request.POST.get('first_name', '')
-        user.last_name = request.POST.get('last_name', '')
-        user.phone = request.POST.get('phone', '')
+        try:
+            # ১. বেসিক ইউজার ইনফো আপডেট
+            user.first_name = request.POST.get('first_name', user.first_name)
+            user.last_name = request.POST.get('last_name', user.last_name)
+            user.phone = request.POST.get('phone', user.phone)
+            
+            # ✅ এভাটার আপলোড হ্যান্ডলিং (এটা ঠিক করুন)
+            if 'avatar' in request.FILES:
+                # পুরাতন এভাটার ডিলিট করুন (যদি থাকে)
+                if user.avatar:
+                    user.avatar.delete(save=False)
+                
+                # নতুন এভাটার সেভ করুন
+                user.avatar = request.FILES['avatar']
+                print(f"Avatar uploaded via form: {user.avatar.name}")
+            
+            user.save()
 
-        # Save profile picture if uploaded
-        if 'profile_picture' in request.FILES:
-            user.profile_picture = request.FILES['profile_picture']
+            # ২. প্রোফাইল ইনফো আপডেট
+            profile.address = request.POST.get('address', profile.address)
+            profile.city = request.POST.get('city', profile.city)
+            profile.country = request.POST.get('country', profile.country)
 
-        user.save()
-        messages.success(request, _('Profile updated successfully!'))
-        return redirect('users:profile')
+            # অন্যান্য ফিল্ড (যদি থাকে)
+            if hasattr(profile, 'state'):
+                profile.state = request.POST.get('state', profile.state)
+            if hasattr(profile, 'postal_code'):
+                profile.postal_code = request.POST.get('postal_code', profile.postal_code)
+            if hasattr(profile, 'date_of_birth'):
+                profile.date_of_birth = request.POST.get('date_of_birth', profile.date_of_birth)
 
-    return render(request, 'users/edit_profile.html')
+            profile.save()
+            
+            messages.success(request, _('Profile updated successfully!'))
+            return redirect('users:profile')
+
+        except Exception as e:
+            messages.error(request, _('Error updating profile: ') + str(e))
+            print(f"Profile update error: {e}")
+            import traceback
+            traceback.print_exc()
+
+    # GET রিকোয়েস্টের জন্য
+    context = {
+        'user': user,
+        'profile': profile,
+    }
+    return render(request, 'users/edit_profile.html', context)
 
 @login_required
 def change_password(request):
@@ -1037,6 +1142,98 @@ def deactivate_account(request):
     
     # If GET request, show confirmation page
     return render(request, 'users/deactivate_confirm.html')
+
+@login_required
+def dashboard_redirect(request):
+    """Redirect user to appropriate dashboard based on role"""
+    if request.user.is_admin:
+        return redirect('admin:index')
+    elif request.user.is_vendor:
+        return redirect('users:vendor_dashboard')
+    elif request.user.is_affiliate:
+        return redirect('users:affiliate_dashboard')
+    else:
+        return redirect('users:customer_dashboard')
+
+@login_required
+def vendor_dashboard(request):
+    """Vendor dashboard view"""
+    user = request.user
+    context = {
+        'user': user,
+    }
+    
+    if has_products:
+        context.update({
+            'total_products': Product.objects.filter(vendor=user).count(),
+            'active_products': Product.objects.filter(vendor=user, is_active=True).count(),
+        })
+    else:
+        context.update({
+            'total_products': 0,
+            'active_products': 0,
+        })
+
+    if has_orders and OrderItem:
+        context['total_orders'] = OrderItem.objects.filter(vendor=user).count()
+    else:
+        context['total_orders'] = 0
+
+    return render(request, 'users/vendor_dashboard.html', context)
+
+@login_required
+def affiliate_dashboard(request):
+    """Affiliate dashboard view"""
+    user = request.user
+    context = {'user': user}
+    
+    if has_affiliates and Commission:
+        total_commissions = Commission.objects.filter(
+            affiliate=user
+        ).aggregate(total=Sum('commission_amount'))['total'] or 0
+    else:
+        total_commissions = 0
+
+    if has_affiliates and Referral:
+        total_referrals = Referral.objects.filter(affiliate=user).count()
+    else:
+        total_referrals = 0
+
+    wallet = None
+    if has_wallet and Wallet:
+        wallet, _ = Wallet.objects.get_or_create(user=user)
+
+    context.update({
+        'total_referrals': total_referrals,
+        'total_commissions': total_commissions,
+        'wallet': wallet,
+    })
+    
+    return render(request, 'users/affiliate_dashboard.html', context)
+
+@login_required
+def customer_dashboard(request):
+    """Customer dashboard view"""
+    user = request.user
+    context = {'user': user}
+    
+    total_orders = 0
+    recent_orders = []
+    if has_orders and Order:
+        total_orders = Order.objects.filter(user=user).count()
+        recent_orders = Order.objects.filter(user=user).order_by('-created_at')[:5]
+
+    reviews_count = 0
+    if has_products and ProductReview:
+        reviews_count = ProductReview.objects.filter(user=user).count()
+
+    context.update({
+        'total_orders': total_orders,
+        'recent_orders': recent_orders,
+        'reviews_count': reviews_count,
+    })
+    
+    return render(request, 'users/customer_dashboard.html', context)
 
 # ==================== PLACEHOLDER VIEWS ====================
 

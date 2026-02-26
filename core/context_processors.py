@@ -1,10 +1,9 @@
 # core/context_processors.py
 from django.conf import settings
-from products.models import Category
+from products.models import Category                                    
 
 def global_context(request):
-    """Global context variables available to all templates"""
-    
+    """Global context variables available to all templates"""           
     # Get active categories for navigation
     categories = Category.objects.filter(is_active=True).order_by('name')[:10]
     
@@ -18,7 +17,7 @@ def global_context(request):
         except (ImportError, Exception):
             # Fallback if orders app not available
             pass
-    
+
     return {
         # Site Information
         'SITE_NAME': 'Foodplaas',
@@ -32,12 +31,23 @@ def global_context(request):
         'CURRENCY_SYMBOL': getattr(settings, 'CURRENCY_SYMBOL', 'د.ك'),
         'BUSINESS_NAME': getattr(settings, 'BUSINESS_NAME', 'Foodplaas'),
         'BUSINESS_ID': getattr(settings, 'BUSINESS_ID', 'HKO-001'),
-        
+
         # Categories for navigation
         'categories': categories,
         'cart_count': cart_count,
-        
+
         # Language
         'LANGUAGES': settings.LANGUAGES,
         'current_language': request.LANGUAGE_CODE if hasattr(request, 'LANGUAGE_CODE') else 'en',
+    }
+
+
+def currency_context(request):
+    """
+    Add currency settings to template context
+    """
+    return {
+        'CURRENCY_CODE': getattr(settings, 'CURRENCY_CODE', 'KWD'),
+        'CURRENCY_SYMBOL': getattr(settings, 'CURRENCY_SYMBOL', 'KD'),
+        'CURRENCY_PLACEMENT': getattr(settings, 'CURRENCY_PLACEMENT', 'before'),
     }

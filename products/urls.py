@@ -12,6 +12,7 @@ urlpatterns = [
     path('new-arrivals/', views.new_arrivals, name='new_arrivals'),
     path('quick-view/<slug:slug>/', views.quick_view, name='quick_view'),
     path('stats/<uuid:product_id>/', views.get_product_stats, name='product_stats'),
+    path('ajax/list/', views.product_list_ajax, name='product_list_ajax'),
 
     # Category URLs
     path('categories/', views.category_list, name='category_list'),  # এই লাইনটি ঠিক আছে
@@ -22,12 +23,11 @@ urlpatterns = [
     path('<slug:slug>/', views.product_detail, name='product_detail'),
 
     # Review URLs
-    path('<slug:slug>/review/', views.product_review, name='product_review'),
-    path('<uuid:product_id>/add-review/', views.add_review, name='add_review'),
     path('reviews/my/', views.my_reviews, name='my_reviews'),
     path('review/<uuid:review_id>/edit/', views.edit_review, name='edit_review'),
-    path('review/<uuid:review_id>/delete/', views.delete_review, name='delete_review'),
     path('check-review/<uuid:product_id>/', views.check_review, name='check_review'),
+    path('review/add/<uuid:product_id>/', views.add_review, name='add_review'),
+    path('review/delete/<uuid:review_id>/', views.delete_review, name='delete_review'),
 
     # Vendor URLs
     path('vendor/products/', views.vendor_products, name='vendor_products'),
@@ -35,6 +35,10 @@ urlpatterns = [
     path('vendor/products/<uuid:product_id>/edit/', views.edit_product, name='edit_product'),
     path('vendor/products/<uuid:product_id>/delete/', views.delete_product, name='delete_product'),
     path('vendor/products/<uuid:product_id>/duplicate/', views.duplicate_product, name='duplicate_product'),
+    path('vendor/products/', views.vendor_products, name='vendor_products'),
+    path('vendor/<uuid:vendor_id>/products/', views.vendor_public_products, name='vendor_public_products'),
+    path('vendor/<uuid:vendor_id>/', views.vendor_products, name='vendor_products'),
+    path('delete/<uuid:product_id>/', views.delete_product, name='delete_product'),
 
     # Wishlist URLs
     path('wishlist/', views.wishlist, name='wishlist'),

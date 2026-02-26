@@ -9,7 +9,6 @@ from django.utils import timezone
 from django.http import JsonResponse
 from decimal import Decimal
 import uuid
-
 from .models import Wallet, Transaction, WithdrawalRequest, CommissionPayment
 
 
@@ -60,35 +59,40 @@ def transaction_history(request):
     return render(request, 'wallet/transactions.html', context)
 
 @login_required
-def withdraw_request(request):
-    """Request withdrawal from wallet"""
-    wallet = get_object_or_404(Wallet, user=request.user)
+def transaction_detail(request, transaction_id):
+    """View single transaction details"""
+    transaction = get_object_or_404(Transaction, id=transaction_id, wallet__user=request.user)
     
+    context = {
+        'transaction': transaction,
+    }
+    return render(request, 'wallet/transaction_detail.html', context)
+
+@login_required
+def withdraw(request):
+    """Create withdrawal request"""
+    wallet = get_object_or_404(Wallet, user=request.user)
+
     if request.method == 'POST':
         amount = request.POST.get('amount')
         payment_method = request.POST.get('payment_method')
         account_details = request.POST.get('account_details')
-        
-        # Validation
-        if not amount or not payment_method or not account_details:
-            messages.error(request, _('All fields are required.'))
-            return redirect('wallet:withdraw_request')
-        
+
         try:
+            from decimal import Decimal
             amount = Decimal(amount)
-            if amount <= 0:
-                messages.error(request, _('Amount must be positive.'))
-                return redirect('wallet:withdraw_request')
-            
+
+            # Validation
+            if amount < Decimal('1.000'):
+                messages.error(request, _('Minimum withdrawal amount is 1.000 KD'))
+                return redirect('wallet:withdraw')
+
             if amount > wallet.balance:
-                messages.error(request, _('Insufficient balance.'))
-                return redirect('wallet:withdraw_request')
-            
-            if amount < 1:
-                messages.error(request, _('Minimum withdrawal amount is 1 KD.'))
-                return redirect('wallet:withdraw_request')
-            
+                messages.error(request, _('Insufficient balance'))
+                return redirect('wallet:withdraw')
+
             # Create withdrawal request
+            from .models import WithdrawalRequest
             withdrawal = WithdrawalRequest.objects.create(
                 wallet=wallet,
                 amount=amount,
@@ -96,20 +100,34 @@ def withdraw_request(request):
                 account_details=account_details,
                 status='pending'
             )
-            
+
+            # Update wallet balances
+            wallet.balance -= amount
+            wallet.pending_balance += amount
+            wallet.save()
+
             messages.success(request, _('Withdrawal request submitted successfully!'))
-            return redirect('wallet:withdrawal_detail', request_id=withdrawal.id)
-            
+            return redirect('wallet:wallet_detail')
+
         except Exception as e:
-            messages.error(request, _('Error: ') + str(e))
-            return redirect('wallet:withdraw_request')
-    
+            messages.error(request, _('Error processing withdrawal request'))
+            print(f"Withdrawal error: {e}")
+
+    # PAYMENT_METHODS ঠিক করে দিন
+    payment_methods = [
+        ('bank_transfer', _('🏦 Bank Transfer')),
+        ('knet', _('💳 KNET')),
+        ('vodafone_cash', _('📱 Vodafone Cash')),
+        ('zain_cash', _('📱 Zain Cash')),
+        ('ooredoo_money', _('📱 Ooredoo Money')),
+    ]
+
     context = {
         'wallet': wallet,
-        'payment_methods': WithdrawalRequest.PAYMENT_METHODS,
+        'min_amount': '1.000',
+        'payment_methods': payment_methods,
     }
-    return render(request, 'wallet/withdraw_request.html', context)
-
+    return render(request, 'wallet/withdraw.html', context)
 
 @login_required
 def withdrawal_list(request):

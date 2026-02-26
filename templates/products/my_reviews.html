@@ -1,108 +1,109 @@
-<!-- templates/products/my_reviews.html -->
 {% extends 'base.html' %}
 {% load static i18n %}
 
-{% block title %}{% trans "My Reviews" %} | Foodplaas{% endblock %}
+{% block title %}{% trans "My Reviews - Foodplaas" %}{% endblock %}
 
 {% block content %}
-<div class="container py-5">
-    <div class="row">
-        <div class="col-lg-3 mb-4">
-            <!-- User Sidebar -->
-            <div class="card">
-                <div class="card-body">
-                    <h5 class="card-title">{% trans "My Account" %}</h5>
-                </div>
-                <div class="list-group list-group-flush">
-                    <a href="{% url 'users:profile' %}" class="list-group-item list-group-item-action">
-                        <i class="fas fa-user me-2"></i> {% trans "Profile" %}
-                    </a>
-                    <a href="{% url 'orders:order_list' %}" class="list-group-item list-group-item-action">
-                        <i class="fas fa-history me-2"></i> {% trans "My Orders" %}
-                    </a>
-                    <a href="{% url 'products:my_reviews' %}" class="list-group-item list-group-item-action active">
-                        <i class="fas fa-star me-2"></i> {% trans "My Reviews" %}
-                        <span class="badge bg-primary float-end">{{ total_reviews }}</span>
-                    </a>
-                    <a href="{% url 'users:address_book' %}" class="list-group-item list-group-item-action">
-                        <i class="fas fa-map-marker-alt me-2"></i> {% trans "Address Book" %}
-                    </a>
-                    <a href="{% url 'users:change_password' %}" class="list-group-item list-group-item-action">
-                        <i class="fas fa-key me-2"></i> {% trans "Change Password" %}
-                    </a>
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="fas fa-star me-2"></i> {% trans "My Reviews" %}</h2>
+        <a href="{% url 'users:profile' %}" class="btn btn-outline-success">
+            <i class="fas fa-arrow-left me-2"></i>{% trans "Back to Profile" %}
+        </a>
+    </div>
+
+    <!-- Stats -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card bg-success text-white">
+                <div class="card-body text-center">
+                    <h3>{{ total_reviews }}</h3>
+                    <small>{% trans "Total Reviews" %}</small>
                 </div>
             </div>
         </div>
-        
-        <div class="col-lg-9">
-            <!-- My Reviews -->
-            <div class="card">
-                <div class="card-header">
-                    <h4 class="mb-0"><i class="fas fa-star me-2"></i> {% trans "My Product Reviews" %}</h4>
-                </div>
-                <div class="card-body">
-                    {% if reviews %}
-                        <div class="table-responsive">
-                            <table class="table table-hover">
-                                <thead>
-                                    <tr>
-                                        <th>{% trans "Product" %}</th>
-                                        <th>{% trans "Rating" %}</th>
-                                        <th>{% trans "Review" %}</th>
-                                        <th>{% trans "Date" %}</th>
-                                        <th>{% trans "Status" %}</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {% for review in reviews %}
-                                    <tr>
-                                        <td>
-                                            <a href="{% url 'products:product_detail' review.product.slug %}" 
-                                               class="text-decoration-none">
-                                                {{ review.product.name|truncatechars:30 }}
-                                            </a>
-                                        </td>
-                                        <td>
-                                            <div class="rating">
-                                                {% for i in "12345" %}
-                                                    {% if forloop.counter <= review.rating %}
-                                                    <i class="fas fa-star text-warning"></i>
-                                                    {% else %}
-                                                    <i class="far fa-star text-warning"></i>
-                                                    {% endif %}
-                                                {% endfor %}
-                                                <small class="text-muted ms-1">({{ review.rating }}/5)</small>
-                                            </div>
-                                        </td>
-                                        <td>
-                                            <strong>{{ review.title }}</strong>
-                                            <p class="text-muted small mb-0">{{ review.comment|truncatechars:100 }}</p>
-                                        </td>
-                                        <td>{{ review.created_at|date:"M d, Y" }}</td>
-                                        <td>
-                                            {% if review.is_approved %}
-                                            <span class="badge bg-success">{% trans "Approved" %}</span>
-                                            {% else %}
-                                            <span class="badge bg-warning">{% trans "Pending" %}</span>
-                                            {% endif %}
-                                        </td>
-                                    </tr>
-                                    {% endfor %}
-                                </tbody>
-                            </table>
-                        </div>
-                    {% else %}
-                        <div class="text-center py-5">
-                            <i class="fas fa-star fa-3x text-muted mb-3"></i>
-                            <h5 class="text-muted">{% trans "No Reviews Yet" %}</h5>
-                            <p class="text-muted">{% trans "You haven't written any reviews yet." %}</p>
-                            <a href="{% url 'products:product_list' %}" class="btn btn-success mt-2">
-                                <i class="fas fa-store me-2"></i> {% trans "Browse Products" %}
-                            </a>
-                        </div>
-                    {% endif %}
+        <div class="col-md-4">
+            <div class="card bg-info text-white">
+                <div class="card-body text-center">
+                    <h3>{{ average_rating|floatformat:1 }} ★</h3>
+                    <small>{% trans "Average Rating" %}</small>
                 </div>
             </div>
+        </div>
+    </div>
+
+    <!-- Reviews List -->
+    <div class="card">
+        <div class="card-header bg-success text-white">
+            <h5 class="mb-0">{% trans "Your Reviews" %}</h5>
+        </div>
+        <div class="card-body">
+            {% if reviews %}
+                {% for review in reviews %}
+                    <div class="review-item mb-4 pb-3 border-bottom">
+                        <div class="row">
+                            <div class="col-md-2">
+                                {% if review.product.image %}
+                                    <img src="{{ review.product.image.url }}" alt="{{ review.product.name }}" 
+                                         class="img-fluid rounded">
+                                {% else %}
+                                    <img src="{% static 'images/no-image.jpg' %}" alt="No image" 
+                                         class="img-fluid rounded">
+                                {% endif %}
+                            </div>
+                            <div class="col-md-10">
+                                <div class="d-flex justify-content-between">
+                                    <div>
+                                        <h6>
+                                            <a href="{% url 'products:product_detail' slug=review.product.slug %}" 
+                                               class="text-dark">
+                                                {{ review.product.name }}
+                                            </a>
+                                        </h6>
+                                        <div class="mb-2">
+                                            {% for i in "12345"|make_list %}
+                                                <i class="fas fa-star{% if forloop.counter <= review.rating %} text-warning{% else %} text-muted{% endif %}"></i>
+                                            {% endfor %}
+                                            {% if review.is_verified_purchase %}
+                                                <span class="badge bg-success ms-2">{% trans "Verified" %}</span>
+                                            {% endif %}
+                                        </div>
+                                        {% if review.title %}
+                                            <strong>{{ review.title }}</strong>
+                                        {% endif %}
+                                        <p>{{ review.comment }}</p>
+                                        <small class="text-muted">{{ review.created_at|date:"F d, Y" }}</small>
+                                    </div>
+                                    <div>
+                                        <a href="{% url 'products:product_detail' slug=review.product.slug %}#reviewModal" 
+                                           class="btn btn-sm btn-outline-primary me-1"
+                                           onclick="editReview('{{ review.id }}', '{{ review.rating }}', '{{ review.title|escapejs }}', '{{ review.comment|escapejs }}')">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                        <form method="post" action="{% url 'products:delete_review' review.id %}" 
+                                              class="d-inline" 
+                                              onsubmit="return confirm('{% trans "Delete this review?" %}');">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <div class="text-center py-5">
+                    <i class="fas fa-star fa-4x text-muted mb-3"></i>
+                    <h4>{% trans "No Reviews Yet" %}</h4>
+                    <p class="text-muted">{% trans "You haven't reviewed any products yet." %}</p>
+                    <a href="{% url 'products:product_list' %}" class="btn btn-success">
+                        <i class="fas fa-shopping-bag me-2"></i>{% trans "Shop Now" %}
+                    </a>
+                </div>
+            {% endif %}
         </div>
     </div>
 </div>

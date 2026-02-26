@@ -22,6 +22,13 @@ class Wallet(models.Model):
         default=Decimal('0.000'),
         validators=[MinValueValidator(Decimal('0.000'))]
     )
+    # ✅ নতুন ফিল্ড যোগ করুন
+    pending_balance = models.DecimalField(
+        max_digits=12,
+        decimal_places=3,
+        default=Decimal('0.000'),
+        validators=[MinValueValidator(Decimal('0.000'))]
+    )
     total_earned = models.DecimalField(
         max_digits=12,
         decimal_places=3,
@@ -44,7 +51,7 @@ class Wallet(models.Model):
         verbose_name_plural = _('Wallets')
 
     def __str__(self):
-        return f"{self.user.email} - {self.balance} KD"
+        return f"{self.user.email} - Balance: {self.balance} KD | Pending: {self.pending_balance} KD"
 
     def deposit(self, amount, description="", reference_id=""):
         """Deposit funds to wallet"""

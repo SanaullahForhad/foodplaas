@@ -1,152 +1,134 @@
-<!-- templates/orders/cart_sidebar.html -->
-{% load i18n %}
+{% load static i18n %}
 
-<div class="cart-sidebar-items">
-    {% if cart and cart.items.count > 0 %}
-        {% for item in cart.items.all %}
-        <div class="cart-item d-flex align-items-center mb-3 pb-3 border-bottom" data-item-id="{{ item.id }}">
-            <div class="flex-shrink-0">
-                {% if item.product.image %}
-                <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}" 
-                     class="rounded" style="width: 60px; height: 60px; object-fit: cover;">
-                {% else %}
-                <div class="bg-light rounded d-flex align-items-center justify-content-center" 
-                     style="width: 60px; height: 60px;">
-                    <i class="fas fa-image text-muted"></i>
-                </div>
-                {% endif %}
-            </div>
-            <div class="flex-grow-1 ms-3">
-                <h6 class="mb-1">{{ item.product.name|truncatechars:25 }}</h6>
-                <small class="text-muted d-block">SKU: {{ item.product.sku|default:"N/A" }}</small>
-                <small class="text-muted d-block">{% trans "Vendor" %}: {{ item.product.vendor.get_full_name|truncatechars:15 }}</small>
-                
-                <div class="d-flex justify-content-between align-items-center mt-2">
-                    <div class="d-flex align-items-center">
-                        <span class="fw-bold text-success">{{ item.price|floatformat:3 }} KD</span>
-                        <small class="text-muted ms-1">/ {% trans "per" %} {{ item.product.get_unit_type_display }}</small>
+<div class="cart-sidebar">
+    <div class="cart-header bg-success text-white p-3">
+        <h5 class="mb-0">
+            <i class="fas fa-shopping-cart me-2"></i>
+            {% trans "Shopping Cart" %}
+            <span class="badge bg-light text-success ms-2">{{ items_count }}</span>
+        </h5>
+    </div>
+
+    <div class="cart-items p-3" style="max-height: 400px; overflow-y: auto;">
+        {% if cart_items %}
+            {% for item in cart_items %}
+                <div class="cart-item d-flex mb-3 pb-2 border-bottom" data-item-id="{{ item.id }}">
+                    <div class="cart-item-image me-2">
+                        {% if item.product and item.product.image %}
+                            <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}" 
+                                 style="width: 60px; height: 60px; object-fit: cover;" class="rounded">
+                        {% else %}
+                            <div class="bg-light rounded d-flex align-items-center justify-content-center" 
+                                 style="width: 60px; height: 60px;">
+                                <i class="fas fa-image text-muted"></i>
+                            </div>
+                        {% endif %}
                     </div>
-                    
-                    <div class="d-flex align-items-center">
-                        <button class="btn btn-sm btn-outline-secondary update-quantity" data-action="decrease">-</button>
-                        <span class="mx-2 quantity-display">{{ item.quantity }}</span>
-                        <button class="btn btn-sm btn-outline-secondary update-quantity" data-action="increase">+</button>
-                        
-                        <button class="btn btn-sm btn-outline-danger ms-2 remove-item" data-item-id="{{ item.id }}">
-                            <i class="fas fa-trash"></i>
-                        </button>
+                    <div class="cart-item-details flex-grow-1">
+                        <h6 class="mb-1">{{ item.product.name|truncatechars:30 }}</h6>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <small class="text-muted">
+                                    {{ CURRENCY_SYMBOL }} {{ item.price }} x {{ item.quantity }}
+                                </small>
+                            </div>
+                            <div>
+                                <strong class="text-success">
+                                    {{ CURRENCY_SYMBOL }} {{ item.get_total }}
+                                </strong>
+                            </div>
+                        </div>
+                        <div class="d-flex justify-content-end mt-1">
+                            <button class="btn btn-sm btn-outline-danger remove-item" 
+                                    data-item-id="{{ item.id }}"
+                                    title="{% trans 'Remove' %}">
+                                <i class="fas fa-trash-alt"></i>
+                            </button>
+                        </div>
                     </div>
                 </div>
-                
-                <div class="text-end mt-2">
-                    <small>{% trans "Subtotal" %}: <span class="fw-bold item-total">{{ item.get_total|floatformat:3 }} KD</span></small>
-                </div>
+            {% endfor %}
+        {% else %}
+            <div class="text-center py-4">
+                <i class="fas fa-shopping-cart fa-3x text-muted mb-3"></i>
+                <p class="text-muted">{% trans "Your cart is empty" %}</p>
+                <a href="{% url 'products:product_list' %}" class="btn btn-sm btn-success">
+                    <i class="fas fa-shopping-bag me-1"></i>{% trans "Shop Now" %}
+                </a>
             </div>
-        </div>
-        {% endfor %}
-        
-        <div class="cart-summary mt-3 pt-3 border-top">
+        {% endif %}
+    </div>
+
+    {% if cart_items %}
+        <div class="cart-footer p-3 border-top">
             <div class="d-flex justify-content-between mb-2">
-                <span>{% trans "Subtotal" %}:</span>
-                <span class="fw-bold" id="cart-subtotal">{{ cart.get_total|floatformat:3 }} KD</span>
+                <span>{% trans "Subtotal:" %}</span>
+                <strong>{{ CURRENCY_SYMBOL }} {{ cart_total }}</strong>
             </div>
-            <div class="d-flex justify-content-between mb-2">
-                <span>{% trans "Delivery Fee" %}:</span>
-                <span class="fw-bold">0.000 KD</span>
+            <div class="d-grid gap-2">
+                <a href="{% url 'orders:view_cart' %}" class="btn btn-outline-success btn-sm">
+                    <i class="fas fa-eye me-1"></i>{% trans "View Cart" %}
+                </a>
+                <a href="{% url 'orders:checkout' %}" class="btn btn-success btn-sm">
+                    <i class="fas fa-credit-card me-1"></i>{% trans "Checkout" %}
+                </a>
             </div>
-            <hr>
-            <div class="d-flex justify-content-between mb-3">
-                <span class="fs-5">{% trans "Total" %}:</span>
-                <span class="fs-5 fw-bold text-success cart-total">{{ cart.get_total|floatformat:3 }} KD</span>
-            </div>
-            
-            <a href="{% url 'orders:checkout' %}" class="btn btn-success w-100 mb-2">
-                <i class="fas fa-credit-card me-2"></i> {% trans "Proceed to Checkout" %}
-            </a>
-            <a href="{% url 'products:product_list' %}" class="btn btn-outline-success w-100">
-                <i class="fas fa-arrow-left me-2"></i> {% trans "Continue Shopping" %}
-            </a>
-        </div>
-        
-    {% else %}
-        <div class="text-center py-5">
-            <i class="fas fa-shopping-cart fa-4x text-muted mb-3"></i>
-            <h5>{% trans "Your cart is empty" %}</h5>
-            <p class="text-muted">{% trans "Add some products to get started" %}</p>
-            <a href="{% url 'products:product_list' %}" class="btn btn-success">
-                <i class="fas fa-store me-2"></i> {% trans "Shop Now" %}
-            </a>
         </div>
     {% endif %}
 </div>
 
-{% if cart and cart.items.count > 0 %}
 <script>
-$(document).ready(function() {
-    // Update quantity
-    $('.update-quantity').on('click', function() {
-        var $item = $(this).closest('.cart-item');
-        var itemId = $item.data('item-id');
-        var action = $(this).data('action');
-        var $quantitySpan = $item.find('.quantity-display');
-        var currentQty = parseInt($quantitySpan.text());
-        var newQty = action === 'increase' ? currentQty + 1 : Math.max(1, currentQty - 1);
-        
-        if (newQty !== currentQty) {
-            updateCartItem(itemId, newQty, $item);
-        }
-    });
-    
-    // Remove item
-    $('.remove-item').on('click', function() {
-        var itemId = $(this).data('item-id');
-        var $item = $(this).closest('.cart-item');
-        
-        if (confirm('{% trans "Remove this item from cart?" %}')) {
-            updateCartItem(itemId, 0, $item);
-        }
-    });
-    
-    function updateCartItem(itemId, quantity, $itemElement) {
-        $.ajax({
-            url: '/orders/cart/update/' + itemId + '/',
-            method: 'POST',
-            headers: {
-                'X-CSRFToken': getCSRFToken()
-            },
-            data: {
-                'quantity': quantity
-            },
-            success: function(response) {
-                if (response.success) {
-                    if (quantity === 0) {
-                        // Remove item element
-                        $itemElement.fadeOut(300, function() {
-                            $(this).remove();
-                            // Reload page if cart empty
-                            if ($('.cart-item').length === 0) {
-                                location.reload();
-                            }
+document.addEventListener('DOMContentLoaded', function() {
+    // রিমুভ আইটেম ফাংশনালিটি
+    document.querySelectorAll('.remove-item').forEach(button => {
+        button.addEventListener('click', function(e) {
+            e.preventDefault();
+            const itemId = this.dataset.itemId;
+            const itemDiv = this.closest('.cart-item');
+            
+            fetch(`/orders/remove/${itemId}/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': '{{ csrf_token }}',
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // আইটেম রিমুভ করুন
+                    itemDiv.remove();
+                    
+                    // কার্ট কাউন্ট আপডেট করুন
+                    if (data.count !== undefined) {
+                        const cartCountElements = document.querySelectorAll('.cart-count');
+                        cartCountElements.forEach(el => {
+                            el.textContent = data.count;
                         });
-                    } else {
-                        // Update quantity display
-                        $itemElement.find('.quantity-display').text(quantity);
-                        $itemElement.find('.item-total').text(response.item_total.toFixed(3) + ' KD');
                     }
                     
-                    // Update cart totals
-                    $('#cart-subtotal').text(response.cart_total.toFixed(3) + ' KD');
-                    $('.cart-total').text(response.cart_total.toFixed(3) + ' KD');
-                    $('.cart-badge').text(response.cart_count);
-                    
-                    showToast('success', response.message);
+                    // সাইডবার রিফ্রেশ করুন (ঐচ্ছিক)
+                    refreshCartSidebar();
                 }
-            },
-            error: function(xhr) {
-                showToast('error', '{% trans "Failed to update cart" %}');
-            }
+            })
+            .catch(error => console.error('Error:', error));
         });
+    });
+    
+    function refreshCartSidebar() {
+        fetch('/orders/cart-sidebar/', {
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+        .then(response => response.text())
+        .then(html => {
+            const sidebarContainer = document.querySelector('.cart-sidebar-container');
+            if (sidebarContainer) {
+                sidebarContainer.innerHTML = html;
+            }
+        })
+        .catch(error => console.error('Error refreshing sidebar:', error));
     }
 });
 </script>
-{% endif %}

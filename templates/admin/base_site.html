@@ -6,7 +6,7 @@
 {% block branding %}
 <h1 id="site-name">
     <a href="{% url 'admin:index' %}">
-        <img src="{% static 'images/logo.png' %}" alt="Foodplaas" height="40" style="margin-right: 10px;">
+        <img src="{% static 'images/logo.png' %}" alt="Foodplaas" height="40" style="margin-right: 10px; vertical-align: middle;">
         {{ site_header|default:_('Foodplaas Administration') }}
     </a>
 </h1>
@@ -16,6 +16,8 @@
 
 {% block extrastyle %}
 {{ block.super }}
+<!-- Font Awesome for icons -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
 <style>
     :root {
         --primary: #1A5D1A;
@@ -58,7 +60,7 @@
         --object-tools-bg: #1A5D1A;
         --object-tools-hover-bg: #0F3D0F;
     }
-    
+
     /* কাস্টম নেভিগেশন লিঙ্কের জন্য স্টাইল */
     .custom-nav-link {
         display: flex;
@@ -67,83 +69,133 @@
         color: #fff;
         text-decoration: none;
         transition: all 0.3s;
+        border-bottom: 1px solid rgba(255,255,255,0.1);
     }
-    
+
     .custom-nav-link:hover {
         background-color: #0F3D0F;
+        padding-left: 20px;
     }
-    
+
     .custom-nav-link i {
         margin-right: 10px;
         width: 20px;
         text-align: center;
+        color: #C1F24D;
     }
-    
+
     #header {
         background-color: var(--header-bg);
         color: var(--header-color);
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
     }
-    
+
     #branding h1 {
         color: var(--header-branding-color);
+        font-weight: 600;
     }
-    
+
     #branding h1 a:link, #branding h1 a:visited {
         color: var(--header-branding-color);
+        text-decoration: none;
+        display: flex;
+        align-items: center;
     }
-    
+
     .module caption {
         background: var(--primary);
+        font-weight: 600;
+        padding: 10px;
     }
-    
+
     div.breadcrumbs {
         background: var(--breadcrumbs-bg);
         color: var(--breadcrumbs-fg);
+        padding: 10px 20px;
+        font-size: 14px;
     }
-    
+
     div.breadcrumbs a {
         color: var(--breadcrumbs-link-fg);
     }
-    
+
     .button, input[type=submit], input[type=button], .submit-row input, a.button {
         background: var(--button-bg);
+        border-radius: 4px;
+        font-weight: 500;
+        padding: 8px 15px;
+        transition: all 0.3s;
     }
-    
+
     .button:hover, input[type=submit]:hover, input[type=button]:hover {
         background: var(--button-hover-bg);
+        transform: translateY(-1px);
+        box-shadow: 0 2px 5px rgba(0,0,0,0.2);
     }
-    
+
     .button.default, input[type=submit].default, .submit-row input.default {
         background: var(--default-button-bg);
     }
-    
+
     .button.default:hover, input[type=submit].default:hover {
         background: var(--default-button-hover-bg);
     }
-    
+
     a:link, a:visited {
         color: var(--link-fg);
+        transition: color 0.3s;
     }
-    
+
     a:hover {
         color: var(--link-hover-color);
     }
+
+    /* টেবিল স্টাইলিং */
+    #result_list {
+        border-radius: 8px;
+        overflow: hidden;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    }
+
+    #result_list thead th {
+        background-color: #f8f9fa;
+        font-weight: 600;
+        color: #495057;
+        border-bottom: 2px solid #dee2e6;
+    }
+
+    #result_list tbody tr:hover {
+        background-color: #f8f9fa;
+    }
+
+    /* স্ট্যাটাস ব্যাজ */
+    .status-badge {
+        display: inline-block;
+        padding: 4px 8px;
+        border-radius: 4px;
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+    }
+
+    .bg-warning { background-color: #ffc107; color: #212529; }
+    .bg-info { background-color: #17a2b8; color: #fff; }
+    .bg-success { background-color: #28a745; color: #fff; }
+    .bg-primary { background-color: #007bff; color: #fff; }
+    .bg-danger { background-color: #dc3545; color: #fff; }
+    .bg-secondary { background-color: #6c757d; color: #fff; }
 </style>
 {% endblock %}
 
 {% block nav-sidebar %}
 {% if user.is_active and user.is_staff %}
 <div id="nav-sidebar" class="app-{{ app_label }} module">
-    <div class="sidebar-header">
-        <h4>{% trans 'Navigation' %}</h4>
+    <div class="sidebar-header" style="padding: 15px; border-bottom: 1px solid rgba(255,255,255,0.1);">
+        <h4 style="margin: 0; color: #C1F24D;">{% trans 'Quick Navigation' %}</h4>
     </div>
-    
+
     <!-- কাস্টম মেনু আইটেম -->
-    <div class="custom-menu-items">
-        <a href="{% url 'products:admin_category_list' %}" class="custom-nav-link">
-            <i class="fas fa-tags"></i>
-            <span>{% trans 'Category Manager' %}</span>
-        </a>
+    <div class="custom-menu-items" style="margin-top: 10px;">
         <a href="{% url 'admin:index' %}" class="custom-nav-link">
             <i class="fas fa-tachometer-alt"></i>
             <span>{% trans 'Dashboard' %}</span>
@@ -160,9 +212,40 @@
             <i class="fas fa-shopping-cart"></i>
             <span>{% trans 'Orders' %}</span>
         </a>
+        <a href="{% url 'products:admin_category_list' %}" class="custom-nav-link">
+            <i class="fas fa-tags"></i>
+            <span>{% trans 'Category Manager' %}</span>
+        </a>
     </div>
-    
+
     {{ block.super }}
 </div>
 {% endif %}
+{% endblock %}
+
+{% block footer %}
+{{ block.super }}
+<script>
+    // ডকুমেন্ট রেডি হওয়ার পর
+    document.addEventListener('DOMContentLoaded', function() {
+        // সব স্ট্যাটাস ব্যাজে ক্লাস যোগ করুন
+        document.querySelectorAll('.badge').forEach(function(badge) {
+            if (badge.textContent.includes('Pending')) {
+                badge.classList.add('bg-warning');
+            } else if (badge.textContent.includes('Processing')) {
+                badge.classList.add('bg-info');
+            } else if (badge.textContent.includes('Approved')) {
+                badge.classList.add('bg-success');
+            } else if (badge.textContent.includes('Shipped')) {
+                badge.classList.add('bg-primary');
+            } else if (badge.textContent.includes('Delivered')) {
+                badge.classList.add('bg-success');
+            } else if (badge.textContent.includes('Cancelled')) {
+                badge.classList.add('bg-danger');
+            } else {
+                badge.classList.add('bg-secondary');
+            }
+        });
+    });
+</script>
 {% endblock %}

@@ -1,4 +1,3 @@
-<!-- templates/users/login.html -->
 {% extends 'base.html' %}
 {% load static i18n %}
 
@@ -59,6 +58,17 @@
     transform: translateY(-2px);
     box-shadow: 0 4px 8px rgba(0,0,0,0.2);
 }
+
+.is-invalid {
+    border-color: #dc3545;
+}
+
+.invalid-feedback {
+    display: block;
+    color: #dc3545;
+    font-size: 0.875rem;
+    margin-top: 0.25rem;
+}
 </style>
 {% endblock %}
 
@@ -75,8 +85,9 @@
                         </h3>
                         <p class="mb-0 opacity-75">{% trans "Sign in to your account" %}</p>
                     </div>
-                    
+
                     <div class="card-body p-4">
+                        <!-- Messages -->
                         {% if messages %}
                         <div class="mb-3">
                             {% for message in messages %}
@@ -87,61 +98,74 @@
                             {% endfor %}
                         </div>
                         {% endif %}
-                        
-                        {% if form.errors %}
+
+                        <!-- Non-field Errors (General Form Errors) -->
+                        {% if form.non_field_errors %}
                         <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                            <i class="fas fa-exclamation-circle me-2"></i>
-                            {% trans "Invalid email or password. Please try again." %}
+                            {% for error in form.non_field_errors %}
+                            <i class="fas fa-exclamation-circle me-2"></i>{{ error }}
+                            {% endfor %}
                             <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                         </div>
                         {% endif %}
-                        
+
+                        <!-- Login Form -->
                         <form method="POST" action="{% url 'users:login' %}">
                             {% csrf_token %}
-                            
+
                             {% if next %}
                             <input type="hidden" name="next" value="{{ next }}">
                             {% endif %}
-                            
+
                             <!-- Email Input -->
                             <div class="mb-3">
                                 <label for="id_username" class="form-label">
                                     <i class="fas fa-envelope me-1"></i> {% trans "Email Address" %}
                                 </label>
-                                <input type="email" 
-                                       name="username" 
-                                       id="id_username" 
-                                       class="form-control form-control-lg" 
+                                <input type="email"
+                                       name="username"
+                                       id="id_username"
+                                       class="form-control form-control-lg {% if form.username.errors %}is-invalid{% endif %}"
                                        placeholder="{% trans 'you@example.com' %}"
                                        value="{{ form.username.value|default:'' }}"
-                                       required 
+                                       required
                                        autofocus>
+                                {% if form.username.errors %}
+                                <div class="invalid-feedback">
+                                    {{ form.username.errors.0 }}
+                                </div>
+                                {% endif %}
                                 <div class="form-text">{% trans "Enter the email you used to register" %}</div>
                             </div>
-                            
+
                             <!-- Password Input -->
                             <div class="mb-3">
                                 <label for="id_password" class="form-label">
                                     <i class="fas fa-lock me-1"></i> {% trans "Password" %}
                                 </label>
                                 <div class="input-group">
-                                    <input type="password" 
-                                           name="password" 
-                                           id="id_password" 
-                                           class="form-control form-control-lg" 
+                                    <input type="password"
+                                           name="password"
+                                           id="id_password"
+                                           class="form-control form-control-lg {% if form.password.errors %}is-invalid{% endif %}"
                                            placeholder="{% trans 'Enter your password' %}"
                                            required>
                                     <button class="btn btn-outline-secondary" type="button" id="togglePassword">
                                         <i class="fas fa-eye"></i>
                                     </button>
                                 </div>
+                                {% if form.password.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ form.password.errors.0 }}
+                                </div>
+                                {% endif %}
                                 <div class="form-text">
                                     <a href="{% url 'users:password_reset' %}" class="text-decoration-none">
                                         {% trans "Forgot password?" %}
                                     </a>
                                 </div>
                             </div>
-                            
+
                             <!-- Remember Me -->
                             <div class="mb-3 form-check">
                                 <input type="checkbox" class="form-check-input" id="remember_me" name="remember_me">
@@ -149,19 +173,19 @@
                                     {% trans "Remember me" %}
                                 </label>
                             </div>
-                            
+
                             <!-- Submit Button -->
                             <div class="d-grid gap-2 mb-4">
                                 <button type="submit" class="btn btn-login btn-lg text-white">
                                     <i class="fas fa-sign-in-alt me-2"></i> {% trans "Sign In" %}
                                 </button>
                             </div>
-                            
+
                             <!-- Divider -->
                             <div class="text-center mb-4">
                                 <span class="text-muted">{% trans "Or continue with" %}</span>
                             </div>
-                            
+
                             <!-- Social Login (Optional) -->
                             <div class="text-center mb-4">
                                 <button type="button" class="btn btn-outline-primary social-login-btn me-2" disabled>
@@ -175,8 +199,8 @@
                                 </button>
                             </div>
                         </form>
-                        
-                        <!-- Registration Link -->
+
+                        <!-- Registration Links -->
                         <div class="text-center mt-4 pt-3 border-top">
                             <p class="text-muted mb-2">{% trans "Don't have an account?" %}</p>
                             <div class="d-grid gap-2">
@@ -191,7 +215,7 @@
                                 </a>
                             </div>
                         </div>
-                        
+
                         <!-- Terms -->
                         <div class="text-center mt-4">
                             <small class="text-muted">
@@ -215,12 +239,12 @@ document.addEventListener('DOMContentLoaded', function() {
     // Toggle password visibility
     const togglePassword = document.getElementById('togglePassword');
     const passwordInput = document.getElementById('id_password');
-    
+
     if (togglePassword && passwordInput) {
         togglePassword.addEventListener('click', function() {
             const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
             passwordInput.setAttribute('type', type);
-            
+
             // Toggle eye icon
             const icon = this.querySelector('i');
             if (type === 'text') {
@@ -232,34 +256,34 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         });
     }
-    
+
     // Auto-focus email field
     const emailInput = document.getElementById('id_username');
     if (emailInput) {
         emailInput.focus();
     }
-    
+
     // Form validation
     const form = document.querySelector('form');
     if (form) {
         form.addEventListener('submit', function(e) {
             const email = document.getElementById('id_username').value;
             const password = document.getElementById('id_password').value;
-            
+
             if (!email || !password) {
                 e.preventDefault();
-                showToast('error', '{% trans "Please fill in all fields" %}');
+                alert('{% trans "Please fill in all fields" %}');
                 return false;
             }
-            
+
             // Email validation
             const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
             if (!emailRegex.test(email)) {
                 e.preventDefault();
-                showToast('error', '{% trans "Please enter a valid email address" %}');
+                alert('{% trans "Please enter a valid email address" %}');
                 return false;
             }
-            
+
             return true;
         });
     }

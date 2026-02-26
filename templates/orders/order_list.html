@@ -1,68 +1,119 @@
-<!-- templates/orders/order_list.html -->
 {% extends 'base.html' %}
 {% load static i18n %}
 
-{% block title %}{% trans "My Orders" %} | Foodplaas{% endblock %}
+{% block title %}{% trans "My Orders - Foodplaas" %}{% endblock %}
 
 {% block content %}
 <div class="container py-4">
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <h1><i class="fas fa-shopping-bag me-2"></i> {% trans "My Orders" %}</h1>
-        <a href="{% url 'products:product_list' %}" class="btn btn-success">
-            <i class="fas fa-plus me-1"></i> {% trans "New Order" %}
+        <h2><i class="fas fa-shopping-bag me-2"></i> {% trans "My Orders" %}</h2>
+        <a href="{% url 'home' %}" class="btn btn-outline-success">
+            <i class="fas fa-home me-2"></i>{% trans "Continue Shopping" %}
         </a>
     </div>
-    
-    {% if orders %}
-    <div class="table-responsive">
-        <table class="table table-hover">
-            <thead class="bg-light">
-                <tr>
-                    <th>{% trans "Order #" %}</th>
-                    <th>{% trans "Date" %}</th>
-                    <th>{% trans "Items" %}</th>
-                    <th>{% trans "Total" %}</th>
-                    <th>{% trans "Status" %}</th>
-                    <th>{% trans "Payment" %}</th>
-                    <th>{% trans "Actions" %}</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for order in orders %}
-                <tr>
-                    <td><strong>#{{ order.order_number|truncatechars:10 }}</strong></td>
-                    <td>{{ order.created_at|date:"d M Y" }}</td>
-                    <td>{{ order.items.count }}</td>
-                    <td class="fw-bold text-success">{{ order.total|floatformat:3 }} KD</td>
-                    <td>
-                        <span class="badge bg-{% if order.status == 'DELIVERED' %}success{% elif order.status == 'PENDING' %}warning{% elif order.status == 'CANCELLED' %}danger{% else %}info{% endif %}">
-                            {{ order.get_status_display }}
-                        </span>
-                    </td>
-                    <td>
-                        <span class="badge bg-{% if order.is_paid %}success{% else %}secondary{% endif %}">
-                            {% if order.is_paid %}{% trans "Paid" %}{% else %}{% trans "Unpaid" %}{% endif %}
-                        </span>
-                    </td>
-                    <td>
-                        <a href="{% url 'orders:order_detail' order.id %}" class="btn btn-sm btn-outline-primary">
-                            <i class="fas fa-eye"></i>
-                        </a>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+
+    <!-- Order Statistics -->
+    <div class="row mb-4">
+        <div class="col-md-3 col-6 mb-3">
+            <div class="card bg-success text-white">
+                <div class="card-body text-center">
+                    <h5 class="mb-0">{{ total_orders }}</h5>
+                    <small>{% trans "Total Orders" %}</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+            <div class="card bg-warning text-dark">
+                <div class="card-body text-center">
+                    <h5 class="mb-0">{{ pending_orders }}</h5>
+                    <small>{% trans "Pending" %}</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+            <div class="card bg-info text-white">
+                <div class="card-body text-center">
+                    <h5 class="mb-0">{{ delivered_orders }}</h5>
+                    <small>{% trans "Delivered" %}</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+            <div class="card bg-danger text-white">
+                <div class="card-body text-center">
+                    <h5 class="mb-0">{{ cancelled_orders }}</h5>
+                    <small>{% trans "Cancelled" %}</small>
+                </div>
+            </div>
+        </div>
     </div>
-    {% else %}
-    <div class="text-center py-5">
-        <i class="fas fa-shopping-bag fa-4x text-muted mb-3"></i>
-        <h3>{% trans "No orders yet" %}</h3>
-        <p class="text-muted">{% trans "Start shopping to place your first order" %}</p>
-        <a href="{% url 'products:product_list' %}" class="btn btn-success">
-            <i class="fas fa-store me-1"></i> {% trans "Browse Products" %}
-        </a>
+
+    <!-- Orders List -->
+    <div class="card">
+        <div class="card-header bg-success text-white">
+            <h5 class="mb-0">{% trans "Order History" %}</h5>
+        </div>
+        <div class="card-body">
+            {% if orders %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>{% trans "Order #" %}</th>
+                                <th>{% trans "Date" %}</th>
+                                <th>{% trans "Items" %}</th>
+                                <th>{% trans "Total" %}</th>
+                                <th>{% trans "Status" %}</th>
+                                <th>{% trans "Payment" %}</th>
+                                <th>{% trans "Actions" %}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for order in orders %}
+                            <tr>
+                                <td>
+                                    <strong>#{{ order.order_number|default:order.id|truncatechars:8 }}</strong>
+                                </td>
+                                <td>{{ order.created_at|date:"d M Y" }}</td>
+                                <td>{{ order.items.count }}</td>
+                                <td><strong>{{ CURRENCY_SYMBOL }} {{ order.total }}</strong></td>
+                                <td>
+                                    <span class="badge 
+                                        {% if order.status == 'DELIVERED' %}bg-success
+                                        {% elif order.status == 'CANCELLED' %}bg-danger
+                                        {% elif order.status == 'PENDING' %}bg-warning text-dark
+                                        {% elif order.status == 'PROCESSING' %}bg-info
+                                        {% elif order.status == 'SHIPPED' %}bg-primary
+                                        {% else %}bg-secondary{% endif %}">
+                                        {{ order.get_status_display }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="badge {% if order.payment_status == 'PAID' %}bg-success{% else %}bg-warning text-dark{% endif %}">
+                                        {{ order.get_payment_status_display }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <a href="{% url 'orders:order_detail' order.id %}" class="btn btn-sm btn-outline-success">
+                                        <i class="fas fa-eye"></i> {% trans "View" %}
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="text-center py-5">
+                    <i class="fas fa-shopping-bag fa-4x text-muted mb-3"></i>
+                    <h4>{% trans "No orders yet" %}</h4>
+                    <p class="text-muted">{% trans "You haven't placed any orders yet." %}</p>
+                    <a href="{% url 'products:product_list' %}" class="btn btn-success">
+                        <i class="fas fa-shopping-cart me-2"></i>{% trans "Start Shopping" %}
+                    </a>
+                </div>
+            {% endif %}
+        </div>
     </div>
-    {% endif %}
 </div>
 {% endblock %}
