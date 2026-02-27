@@ -236,34 +236,40 @@
 {% block extra_js %}
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    // Toggle password visibility
-    const togglePassword = document.getElementById('togglePassword');
-    const passwordInput = document.getElementById('id_password');
-
-    if (togglePassword && passwordInput) {
-        togglePassword.addEventListener('click', function() {
-            const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
-            passwordInput.setAttribute('type', type);
-
-            // Toggle eye icon
-            const icon = this.querySelector('i');
-            if (type === 'text') {
-                icon.classList.remove('fa-eye');
-                icon.classList.add('fa-eye-slash');
-            } else {
-                icon.classList.remove('fa-eye-slash');
-                icon.classList.add('fa-eye');
-            }
-        });
+    // ============ AFFILIATE TRACKING ============
+    // Check URL for referral code
+    const urlParams = new URLSearchParams(window.location.search);
+    const refCode = urlParams.get('ref');
+    
+    if (refCode) {
+        // Save to cookie for 30 days
+        document.cookie = `referral_code=${refCode}; max-age=2592000; path=/`;
+        console.log('Affiliate code saved:', refCode);
+        
+        // Show notification
+        const notification = document.createElement('div');
+        notification.className = 'alert alert-info alert-dismissible fade show mt-3';
+        notification.innerHTML = `
+            <i class="fas fa-gift me-2"></i>
+            You were referred by an affiliate! 
+            <a href="{% url 'users:register' %}" class="alert-link">Register now</a> 
+            to get special benefits.
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+        
+        const container = document.querySelector('.container .row .col-md-6');
+        if (container) {
+            container.insertBefore(notification, container.firstChild);
+        }
     }
 
-    // Auto-focus email field
+    // ============ FORM AUTO-FOCUS ============
     const emailInput = document.getElementById('id_username');
     if (emailInput) {
         emailInput.focus();
     }
 
-    // Form validation
+    // ============ FORM VALIDATION ============
     const form = document.querySelector('form');
     if (form) {
         form.addEventListener('submit', function(e) {
@@ -272,7 +278,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
             if (!email || !password) {
                 e.preventDefault();
-                alert('{% trans "Please fill in all fields" %}');
+                alert('Please fill in all fields');
                 return false;
             }
 
@@ -280,11 +286,24 @@ document.addEventListener('DOMContentLoaded', function() {
             const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
             if (!emailRegex.test(email)) {
                 e.preventDefault();
-                alert('{% trans "Please enter a valid email address" %}');
+                alert('Please enter a valid email address');
                 return false;
             }
 
             return true;
+        });
+    }
+
+    // ============ PASSWORD TOGGLE (optional) ============
+    const togglePassword = document.querySelector('#togglePassword');
+    const passwordField = document.querySelector('#id_password');
+    
+    if (togglePassword && passwordField) {
+        togglePassword.addEventListener('click', function() {
+            const type = passwordField.getAttribute('type') === 'password' ? 'text' : 'password';
+            passwordField.setAttribute('type', type);
+            this.classList.toggle('fa-eye');
+            this.classList.toggle('fa-eye-slash');
         });
     }
 });

@@ -1,384 +1,451 @@
 # affiliates/views.py
+import uuid
+import random
+import string
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
-from django.utils.translation import gettext as _
 from django.contrib import messages
+from django.utils.translation import gettext as _
 from django.db.models import Sum, Count, Q
 from django.utils import timezone
-from datetime import timedelta
 from django.http import JsonResponse
-
+from decimal import Decimal
 from .models import Referral, Commission, Withdrawal, AffiliateSettings
-from wallet.models import Wallet
-from orders.models import Order
-from users.models import User
-
 
 @login_required
-def dashboard(request):
-    """Affiliate dashboard"""
-    if not request.user.is_affiliate:
-        messages.error(request, _('You are not authorized to access affiliate dashboard.'))
-        return redirect('home')
-
-    # Get or create wallet
-    wallet, created = Wallet.objects.get_or_create(user=request.user)
-
-    # Get affiliate settings
-    settings = AffiliateSettings.get_settings()
-
-    # Get user referrals
-    referrals = Referral.objects.filter(affiliate=request.user).order_by('-created_at')
-
-    # Get commissions
-    commissions = Commission.objects.filter(affiliate=request.user).order_by('-created_at')
-
-    # Calculate statistics
-    total_referrals = referrals.count()
-    active_referrals = referrals.filter(referred_user__is_active=True).count()
-    converted_referrals = referrals.filter(has_made_purchase=True).count()
-
-    total_commission = commissions.aggregate(total=Sum('commission_amount'))['total'] or 0
-    pending_commission = commissions.filter(status='pending').aggregate(total=Sum('commission_amount'))['total'] or 0
-    earned_commission = commissions.filter(status='earned').aggregate(total=Sum('commission_amount'))['total'] or 0
-    paid_commission = commissions.filter(status='paid').aggregate(total=Sum('commission_amount'))['total'] or 0
-
-    # Recent activity
-    recent_referrals = referrals[:5]
-    recent_commissions = commissions[:5]
-
-    # ✅ FIXED: Commission by month (last 6 months) - SQLite compatible
-    six_months_ago = timezone.now() - timedelta(days=180)
+def affiliate_dashboard(request):
+    """Main affiliate dashboard"""
+    print(f"User: {request.user.email}, Role: {request.user.role}")
     
-    # Get commissions in the last 6 months and group manually
-    recent_commissions_data = Commission.objects.filter(
+    # Check if user is affiliate
+    if request.user.role != 'AFFILIATE':
+        messages.warning(request, _('You need to be registered as an affiliate to access this page.'))
+        messages.info(request, _('Please register as an affiliate first or contact admin.'))
+        return redirect('affiliates:register')  # যদি register page থাকে
+    
+    # Generate affiliate code if not exists
+    if not request.user.affiliate_code:
+        import random
+        import string
+        request.user.affiliate_code = ''.join(random.choices(string.ascii_uppercase + string.digits, k=8))
+        request.user.save()
+        print(f"Generated new affiliate code: {request.user.affiliate_code}")
+    
+    # Get stats
+    total_referrals = Referral.objects.filter(affiliate=request.user).count()
+    pending_referrals = Referral.objects.filter(
         affiliate=request.user,
-        created_at__gte=six_months_ago
-    ).order_by('-created_at')
+        has_made_purchase=False
+    ).count()
+    converted_referrals = Referral.objects.filter(
+        affiliate=request.user,
+        has_made_purchase=True
+    ).count()
     
-    # Manually group by month
-    monthly_data = {}
-    for commission in recent_commissions_data:
-        month_key = commission.created_at.strftime('%Y-%m')
-        if month_key in monthly_data:
-            monthly_data[month_key] += commission.commission_amount
-        else:
-            monthly_data[month_key] = commission.commission_amount
+    # Commission stats
+    commissions = Commission.objects.filter(affiliate=request.user)
+    total_commission = commissions.aggregate(Sum('commission_amount'))['commission_amount__sum'] or 0
+    pending_commission = commissions.filter(status='pending').aggregate(Sum('commission_amount'))['commission_amount__sum'] or 0
+    approved_commission = commissions.filter(status='approved').aggregate(Sum('commission_amount'))['commission_amount__sum'] or 0
+    paid_commission = commissions.filter(status='paid').aggregate(Sum('commission_amount'))['commission_amount__sum'] or 0
     
-    # Convert to list of dictionaries for template
-    monthly_commissions = []
-    for month_key, total in monthly_data.items():
-        year, month = month_key.split('-')
-        monthly_commissions.append({
-            'year': year,
-            'month': month,
-            'total': total
-        })
+    # Recent referrals
+    recent_referrals = Referral.objects.filter(affiliate=request.user).order_by('-created_at')[:10]
     
-    # Sort by year and month (descending)
-    monthly_commissions.sort(key=lambda x: (x['year'], x['month']), reverse=True)
-
+    # Recent commissions
+    recent_commissions = Commission.objects.filter(affiliate=request.user).order_by('-created_at')[:10]
+    
+    # Recent withdrawals
+    recent_withdrawals = Withdrawal.objects.filter(affiliate=request.user).order_by('-created_at')[:5]
+    withdrawals_count = Withdrawal.objects.filter(affiliate=request.user).count()
+    
+    # Monthly commission data for chart
+    from django.db.models.functions import TruncMonth
+    import calendar
+    
+    monthly_commissions = Commission.objects.filter(
+        affiliate=request.user,
+        status__in=['approved', 'paid']
+    ).annotate(
+        month=TruncMonth('created_at')
+    ).values('month').annotate(
+        total=Sum('commission_amount')
+    ).order_by('-month')[:6]
+    
+    # Format monthly data for template
+    monthly_data = []
+    for item in monthly_commissions:
+        if item['month']:
+            monthly_data.append({
+                'year': item['month'].year,
+                'month': item['month'].month,
+                'month_name': calendar.month_name[item['month'].month],
+                'total': item['total']
+            })
+    
+    # Settings
+    try:
+        settings = AffiliateSettings.objects.first()
+        if not settings:
+            # Create settings if not exists
+            settings = AffiliateSettings.objects.create(
+                commission_rate=10.00,
+                min_withdrawal_amount=10.000,
+                cookie_duration=30,
+                is_active=True
+            )
+            print("Created new settings automatically")
+    except Exception as e:
+        print(f"Settings error: {e}")
+        settings = None
+    
+    # Calculate conversion rate
+    conversion_rate = 0
+    if total_referrals > 0:
+        conversion_rate = (converted_referrals / total_referrals) * 100
+    
     context = {
-        'wallet': wallet,
-        'settings': settings,
-        'referrals': referrals,
-        'commissions': commissions,
+        # Stats
         'total_referrals': total_referrals,
-        'active_referrals': active_referrals,
+        'pending_referrals': pending_referrals,
         'converted_referrals': converted_referrals,
+        'conversion_rate': conversion_rate,
+        
+        # Commission
         'total_commission': total_commission,
         'pending_commission': pending_commission,
-        'earned_commission': earned_commission,
+        'approved_commission': approved_commission,
         'paid_commission': paid_commission,
+        'available_balance': approved_commission,
+        
+        # Recent items
         'recent_referrals': recent_referrals,
         'recent_commissions': recent_commissions,
-        'monthly_commissions': monthly_commissions,
+        'recent_withdrawals': recent_withdrawals,
+        'withdrawals_count': withdrawals_count,
+        
+        # Monthly data
+        'monthly_commissions': monthly_data,
+        
+        # Settings
+        'settings': settings,
+        
+        # Referral link
+        'referral_link': request.build_absolute_uri('/') + f'?ref={request.user.affiliate_code}',
+        
+        # User info
         'user': request.user,
     }
-
+    
     return render(request, 'affiliates/dashboard.html', context)
 
 @login_required
-def referral_list(request):
-    """List all referrals for the affiliate"""
-    if not request.user.is_affiliate:
-        messages.error(request, _('You are not authorized to view referrals.'))
-        return redirect('dashboard')
+def affiliate_register(request):
+    """Register as an affiliate"""
+    if request.method == 'POST':
+        # Update user role
+        request.user.role = 'AFFILIATE'
+        
+        # Generate affiliate code
+        import random
+        import string
+        request.user.affiliate_code = ''.join(random.choices(string.ascii_uppercase + string.digits, k=8))
+        request.user.save()
+        
+        messages.success(request, _('You are now registered as an affiliate!'))
+        return redirect('affiliates:dashboard')
+    
+    return render(request, 'affiliates/register.html')
 
+@login_required
+def generate_referral_link(request):
+    """Generate a new referral link"""
+    # GET request - show the form/page
+    if request.method == 'GET':
+        context = {
+            'referral_link': request.build_absolute_uri('/') + f'?ref={request.user.affiliate_code}' if request.user.affiliate_code else None,
+            'affiliate_code': request.user.affiliate_code,
+        }
+        return render(request, 'affiliates/generate_link.html', context)
+    
+    # POST request - generate new code
+    elif request.method == 'POST':
+        # Generate a unique code if not exists
+        if not request.user.affiliate_code:
+            code = ''.join(random.choices(string.ascii_uppercase + string.digits, k=8))
+            # Check if code is unique
+            while User.objects.filter(affiliate_code=code).exists():
+                code = ''.join(random.choices(string.ascii_uppercase + string.digits, k=8))
+            request.user.affiliate_code = code
+            request.user.save()
+        
+        # Check if this is an AJAX request
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+            return JsonResponse({
+                'success': True,
+                'referral_link': request.build_absolute_uri('/') + f'?ref={request.user.affiliate_code}',
+                'affiliate_code': request.user.affiliate_code
+            })
+        else:
+            messages.success(request, _('Referral link generated successfully!'))
+            return redirect('affiliates:dashboard')
+
+@login_required
+def my_referral_links(request):
+    """Show all referral links for the affiliate"""
+    if request.user.role != 'AFFILIATE':
+        messages.error(request, _('You are not registered as an affiliate.'))
+        return redirect('home')
+    
+    # Generate affiliate code if not exists
+    if not request.user.affiliate_code:
+        request.user.affiliate_code = ''.join(random.choices(string.ascii_uppercase + string.digits, k=8))
+        request.user.save()
+    
+    # Get all referrals
     referrals = Referral.objects.filter(affiliate=request.user).order_by('-created_at')
+    
+    # Generate different types of links
+    base_url = request.build_absolute_uri('/')
+    referral_links = [
+        {
+            'name': _('Homepage Link'),
+            'code': request.user.affiliate_code,
+            'url': f"{base_url}?ref={request.user.affiliate_code}",
+            'clicks': 0,  # You can implement click tracking later
+            'conversions': referrals.filter(has_made_purchase=True).count(),
+        }
+    ]
+    
+    context = {
+        'referral_links': referral_links,
+        'total_links': len(referral_links),
+        'total_clicks': 0,
+        'total_conversions': referrals.filter(has_made_purchase=True).count(),
+    }
+    
+    return render(request, 'affiliates/referral_links.html', context)
 
-    # Search filter
-    search_query = request.GET.get('q')
-    if search_query:
-        referrals = referrals.filter(
-            Q(referred_user__email__icontains=search_query) |
-            Q(referred_user__first_name__icontains=search_query) |
-            Q(referred_user__last_name__icontains=search_query)
-        )
 
-    # Status filter
-    status_filter = request.GET.get('status')
-    if status_filter:
-        if status_filter == 'active':
-            referrals = referrals.filter(referred_user__is_active=True)
-        elif status_filter == 'inactive':
-            referrals = referrals.filter(referred_user__is_active=False)
-        elif status_filter == 'converted':
-            referrals = referrals.filter(has_made_purchase=True)
-
+@login_required
+def referral_list(request):
+    """List all referrals"""
+    referrals = Referral.objects.filter(affiliate=request.user).order_by('-created_at')
+    
+    # Calculate commission for each referral
+    total_commission = 0
+    for referral in referrals:
+        referral.commission_total = referral.get_total_commission()
+        total_commission += referral.commission_total
+    
     context = {
         'referrals': referrals,
-        'search_query': search_query,
-        'status_filter': status_filter,
+        'total_referrals': referrals.count(),
+        'converted': referrals.filter(has_made_purchase=True).count(),
+        'conversion_rate': (referrals.filter(has_made_purchase=True).count() / referrals.count() * 100) if referrals.exists() else 0,
+        'total_commission': total_commission,
     }
+    
     return render(request, 'affiliates/referral_list.html', context)
 
 
 @login_required
 def referral_detail(request, referral_id):
-    """View details of a specific referral"""
-    if not request.user.is_affiliate:
-        return redirect('home')
-    
+    """Show details of a specific referral"""
     referral = get_object_or_404(Referral, id=referral_id, affiliate=request.user)
     
     context = {
         'referral': referral,
+        'commissions': referral.commissions.all(),
     }
+    
     return render(request, 'affiliates/referral_detail.html', context)
 
 
 @login_required
 def commission_list(request):
-    """List all commissions for the affiliate"""
-    if not request.user.is_affiliate:
-        messages.error(request, _('You are not authorized to view commissions.'))
-        return redirect('dashboard')
-
+    """List all commissions"""
     commissions = Commission.objects.filter(affiliate=request.user).order_by('-created_at')
-
-    # Status filter
-    status_filter = request.GET.get('status')
-    if status_filter:
-        commissions = commissions.filter(status=status_filter)
-
-    # Date filter
-    date_from = request.GET.get('date_from')
-    date_to = request.GET.get('date_to')
-    if date_from:
-        commissions = commissions.filter(created_at__date__gte=date_from)
-    if date_to:
-        commissions = commissions.filter(created_at__date__lte=date_to)
-
+    
     # Calculate totals
-    totals = commissions.aggregate(
-        total_amount=Sum('commission_amount'),
-        total_count=Count('id')
-    )
-
+    total = commissions.aggregate(Sum('commission_amount'))['commission_amount__sum'] or 0
+    pending = commissions.filter(status='pending').aggregate(Sum('commission_amount'))['commission_amount__sum'] or 0
+    approved = commissions.filter(status='approved').aggregate(Sum('commission_amount'))['commission_amount__sum'] or 0
+    paid = commissions.filter(status='paid').aggregate(Sum('commission_amount'))['commission_amount__sum'] or 0
+    
     context = {
         'commissions': commissions,
-        'status_filter': status_filter,
-        'date_from': date_from,
-        'date_to': date_to,
-        'totals': totals,
+        'total_commission': total,
+        'pending_total': pending,
+        'approved_total': approved,
+        'paid_total': paid,
+        'available': approved,
     }
+    
     return render(request, 'affiliates/commission_list.html', context)
 
 
 @login_required
 def commission_detail(request, commission_id):
-    """View details of a specific commission"""
-    if not request.user.is_affiliate:
-        return redirect('home')
-    
+    """Show details of a specific commission"""
     commission = get_object_or_404(Commission, id=commission_id, affiliate=request.user)
     
-    return render(request, 'affiliates/commission_detail.html', {'commission': commission})
+    context = {
+        'commission': commission,
+    }
+    
+    return render(request, 'affiliates/commission_detail.html', context)
 
 
 @login_required
 def withdraw_funds(request):
-    """Request a withdrawal from affiliate earnings"""
-    if not request.user.is_affiliate:
-        messages.error(request, _('You are not authorized to make withdrawal requests.'))
-        return redirect('home')
-
-    # Get wallet
-    wallet, created = Wallet.objects.get_or_create(user=request.user)
-    
-    # Get affiliate settings
-    settings = AffiliateSettings.get_settings()
-
-    # Get available balance (earned commissions)
-    available_balance = Commission.objects.filter(
-        affiliate=request.user,
-        status='earned'
-    ).aggregate(total=Sum('commission_amount'))['total'] or 0
-
-    # Get pending withdrawals
-    pending_withdrawals = Withdrawal.objects.filter(
-        affiliate=request.user,
-        status='pending'
-    ).order_by('-created_at')
-
+    """Withdraw funds from affiliate earnings"""
     if request.method == 'POST':
-        amount = request.POST.get('amount')
+        amount = Decimal(request.POST.get('amount', 0))
         payment_method = request.POST.get('payment_method')
         account_details = request.POST.get('account_details')
-
-        try:
-            amount = float(amount)
-
-            # Validate amount
-            if amount <= 0:
-                messages.error(request, _('Amount must be greater than zero.'))
-                return redirect('affiliates:withdraw_funds')
-
-            if amount > available_balance:
-                messages.error(request, _('Insufficient balance.'))
-                return redirect('affiliates:withdraw_funds')
-
-            if amount < float(settings.min_withdrawal_amount):
-                messages.error(request, _(f'Minimum withdrawal amount is KD {settings.min_withdrawal_amount}'))
-                return redirect('affiliates:withdraw_funds')
-
-            # Create withdrawal request
-            withdrawal = Withdrawal.objects.create(
-                affiliate=request.user,
-                amount=amount,
-                requested_amount=amount,
-                payment_method=payment_method,
-                account_details=account_details,
-                status='pending'
-            )
-
-            # Update wallet pending balance
-            wallet.pending_balance += amount
-            wallet.save()
-
-            messages.success(request, _('Withdrawal request submitted successfully!'))
-            messages.info(request, _('Your request will be processed within 3-5 business days.'))
-
-            return redirect('affiliates:withdrawal_list')
-
-        except ValueError:
-            messages.error(request, _('Invalid amount specified.'))
+        
+        # Check minimum withdrawal
+        settings = AffiliateSettings.get_settings()
+        if amount < settings.min_withdrawal_amount:
+            messages.error(request, _(f'Minimum withdrawal amount is {settings.min_withdrawal_amount} KD'))
             return redirect('affiliates:withdraw_funds')
-
+        
+        # Check available balance
+        available = Commission.objects.filter(
+            affiliate=request.user,
+            status='approved'
+        ).aggregate(Sum('commission_amount'))['commission_amount__sum'] or 0
+        
+        if amount > available:
+            messages.error(request, _('Insufficient balance'))
+            return redirect('affiliates:withdraw_funds')
+        
+        # Create withdrawal request
+        withdrawal = Withdrawal.objects.create(
+            affiliate=request.user,
+            amount=amount,
+            payment_method=payment_method,
+            account_details=account_details,
+            status='pending'
+        )
+        
+        messages.success(request, _('Withdrawal request submitted successfully'))
+        return redirect('affiliates:withdrawal_list')
+    
+    # Calculate available balance
+    available = Commission.objects.filter(
+        affiliate=request.user,
+        status='approved'
+    ).aggregate(Sum('commission_amount'))['commission_amount__sum'] or 0
+    
+    settings = AffiliateSettings.get_settings()
+    
     context = {
-        'wallet': wallet,
-        'available_balance': available_balance,
-        'pending_withdrawals': pending_withdrawals,
+        'available_balance': available,
         'min_withdrawal': settings.min_withdrawal_amount,
+        'payment_methods': Withdrawal.PAYMENT_METHODS,
     }
-
+    
     return render(request, 'affiliates/withdraw_funds.html', context)
 
 
 @login_required
 def withdrawal_list(request):
     """List all withdrawal requests"""
-    if not request.user.is_affiliate:
-        messages.error(request, _('You are not authorized to view withdrawals.'))
-        return redirect('dashboard')
-
     withdrawals = Withdrawal.objects.filter(affiliate=request.user).order_by('-created_at')
-
-    # Status filter
-    status_filter = request.GET.get('status')
-    if status_filter:
-        withdrawals = withdrawals.filter(status=status_filter)
-
+    
     context = {
         'withdrawals': withdrawals,
-        'status_filter': status_filter,
     }
+    
     return render(request, 'affiliates/withdrawal_list.html', context)
 
 
 @login_required
-def referral_stats(request):
-    """Referral statistics"""
-    if not request.user.is_affiliate:
-        messages.error(request, _('You are not authorized to access this page.'))
-        return redirect('home')
-
-    # Time period filter
-    period = request.GET.get('period', 'month')
-
-    now = timezone.now()
-    if period == 'week':
-        start_date = now - timedelta(days=7)
-    elif period == 'month':
-        start_date = now - timedelta(days=30)
-    elif period == 'quarter':
-        start_date = now - timedelta(days=90)
-    elif period == 'year':
-        start_date = now - timedelta(days=365)
-    else:
-        start_date = now - timedelta(days=30)
-
-    # Get referrals in period
-    period_referrals = Referral.objects.filter(
-        affiliate=request.user,
-        created_at__gte=start_date
-    )
-
-    # Get conversions in period
-    period_conversions = period_referrals.filter(has_made_purchase=True)
-
-    # Get commissions in period
-    period_commissions = Commission.objects.filter(
-        affiliate=request.user,
-        created_at__gte=start_date
-    )
-
-    # Calculate conversion rate
-    total_referrals = period_referrals.count()
-    conversions = period_conversions.count()
-    conversion_rate = (conversions / total_referrals * 100) if total_referrals > 0 else 0
-
-    # Commission summary
-    commission_summary = period_commissions.aggregate(
-        total=Sum('commission_amount'),
-        count=Count('id')
-    )
-
+def withdrawal_detail(request, withdrawal_id):
+    """Show details of a specific withdrawal"""
+    withdrawal = get_object_or_404(Withdrawal, id=withdrawal_id, affiliate=request.user)
+    
     context = {
-        'period': period,
-        'start_date': start_date,
-        'total_referrals': total_referrals,
-        'conversions': conversions,
-        'conversion_rate': conversion_rate,
-        'commission_total': commission_summary['total'] or 0,
-        'commission_count': commission_summary['count'] or 0,
-        'period_referrals': period_referrals[:10],  # Recent referrals
+        'withdrawal': withdrawal,
     }
-
-    return render(request, 'affiliates/referral_stats.html', context)
+    
+    return render(request, 'affiliates/withdrawal_detail.html', context)
 
 
 @login_required
-def generate_referral_link(request):
-    """Generate and show referral link"""
-    if not request.user.is_affiliate:
-        messages.error(request, _('You are not authorized to access this page.'))
-        return redirect('home')
-
-    referral_code = request.user.affiliate_code
-    if not referral_code:
-        messages.error(request, _('You need an affiliate code to generate referral links.'))
-        return redirect('affiliates:dashboard')
-
-    # Generate referral link
-    base_url = request.build_absolute_uri('/')
-    referral_link = f"{base_url}register/?ref={referral_code}"
-
+def affiliate_stats(request):
+    """Affiliate statistics page"""
+    from django.db.models.functions import TruncMonth
+    
+    # Monthly commissions
+    monthly_data = Commission.objects.filter(
+        affiliate=request.user
+    ).annotate(
+        month=TruncMonth('created_at')
+    ).values('month').annotate(
+        total=Sum('commission_amount'),
+        count=Count('id')
+    ).order_by('month')
+    
+    # Referral sources
+    referral_sources = Referral.objects.filter(
+        affiliate=request.user
+    ).values('referral_code').annotate(
+        count=Count('id'),
+        converted=Count('id', filter=Q(has_made_purchase=True))
+    )
+    
     context = {
-        'referral_code': referral_code,
-        'referral_link': referral_link,
-        'user': request.user,
+        'monthly_data': list(monthly_data),
+        'referral_sources': referral_sources,
     }
+    
+    return render(request, 'affiliates/referral_stats.html', context)
 
-    return render(request, 'affiliates/generate_referral_link.html', context)
+
+# API endpoints
+@login_required
+def get_affiliate_stats(request):
+    """Get affiliate stats as JSON"""
+    total_referrals = Referral.objects.filter(affiliate=request.user).count()
+    converted = Referral.objects.filter(affiliate=request.user, has_made_purchase=True).count()
+    
+    commissions = Commission.objects.filter(affiliate=request.user)
+    total_commission = commissions.aggregate(Sum('commission_amount'))['commission_amount__sum'] or 0
+    pending = commissions.filter(status='pending').aggregate(Sum('commission_amount'))['commission_amount__sum'] or 0
+    approved = commissions.filter(status='approved').aggregate(Sum('commission_amount'))['commission_amount__sum'] or 0
+    paid = commissions.filter(status='paid').aggregate(Sum('commission_amount'))['commission_amount__sum'] or 0
+    
+    return JsonResponse({
+        'total_referrals': total_referrals,
+        'converted': converted,
+        'conversion_rate': (converted / total_referrals * 100) if total_referrals > 0 else 0,
+        'total_commission': float(total_commission),
+        'pending': float(pending),
+        'approved': float(approved),
+        'paid': float(paid),
+        'available': float(approved),
+    })
+
+
+@login_required
+def get_commissions_json(request):
+    """Get commissions as JSON for charts"""
+    commissions = Commission.objects.filter(affiliate=request.user).order_by('-created_at')[:50]
+    
+    data = [{
+        'date': c.created_at.strftime('%Y-%m-%d'),
+        'amount': float(c.commission_amount),
+        'status': c.status,
+        'order': c.order.order_number if c.order else 'N/A',
+    } for c in commissions]
+    
+    return JsonResponse({'data': data})
+
+@login_required
+def referral_stats(request):
+    """Render the referral statistics page"""
+    return render(request, 'affiliates/stats.html')
+

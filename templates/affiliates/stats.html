@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+{% load static i18n %}
+
+{% block title %}{% trans "Referral Statistics" %} | Foodplaas{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row">
+        <div class="col-12">
+            <h1 class="mb-4">{% trans "Referral Statistics" %}</h1>
+            
+            <!-- Stats Cards -->
+            <div class="row mb-4">
+                <div class="col-md-3">
+                    <div class="card bg-primary text-white">
+                        <div class="card-body">
+                            <h5>{% trans "Total Referrals" %}</h5>
+                            <h2>{{ total_referrals|default:"0" }}</h2>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card bg-success text-white">
+                        <div class="card-body">
+                            <h5>{% trans "Active Referrals" %}</h5>
+                            <h2>{{ active_referrals|default:"0" }}</h2>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card bg-info text-white">
+                        <div class="card-body">
+                            <h5>{% trans "Conversion Rate" %}</h5>
+                            <h2>{{ conversion_rate|default:"0" }}%</h2>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card bg-warning text-white">
+                        <div class="card-body">
+                            <h5>{% trans "Total Commission" %}</h5>
+                            <h2>{{ total_commission|default:"0" }} KD</h2>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Section -->
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5>{% trans "Referrals Over Time" %}</h5>
+                        </div>
+                        <div class="card-body">
+                            <canvas id="referralsChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5>{% trans "Commission Over Time" %}</h5>
+                        </div>
+                        <div class="card-body">
+                            <canvas id="commissionChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Referrals Chart
+    const referralsCtx = document.getElementById('referralsChart').getContext('2d');
+    new Chart(referralsCtx, {
+        type: 'line',
+        data: {
+            labels: {{ referral_dates|safe|default:"[]" }},
+            datasets: [{
+                label: '{% trans "Referrals" %}',
+                data: {{ referral_counts|safe|default:"[]" }},
+                borderColor: '#1A5D1A',
+                tension: 0.1
+            }]
+        }
+    });
+
+    // Commission Chart
+    const commissionCtx = document.getElementById('commissionChart').getContext('2d');
+    new Chart(commissionCtx, {
+        type: 'bar',
+        data: {
+            labels: {{ commission_dates|safe|default:"[]" }},
+            datasets: [{
+                label: '{% trans "Commission (KD)" %}',
+                data: {{ commission_amounts|safe|default:"[]" }},
+                backgroundColor: '#28a745'
+            }]
+        }
+    });
+});
+</script>
+{% endblock %}

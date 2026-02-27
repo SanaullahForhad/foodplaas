@@ -52,6 +52,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'affiliates.middleware.ReferralMiddleware',
 ]
 
 ROOT_URLCONF = 'core.urls'
@@ -67,6 +68,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'core.context_processors.currency_context',
             ],
         },
     },
@@ -144,181 +146,88 @@ CURRENCY_PLACEMENT = 'before'  # 'before' or 'after'
 # ============================================
 # JAZZMIN ADMIN CONFIGURATION
 # ============================================
-
 JAZZMIN_SETTINGS = {
     # Title of the window
     "site_title": "Foodplaas Admin",
-
-    # Title on the login screen
     "site_header": "Foodplaas",
-
-    # Text on the brand
-    "site_brand": "Foodplaas",
-
-    # Logo for your site, must be present in static files, used for brand on top left
-    "site_logo": "images/logo.png",
-
-    # Logo for login form
-    "login_logo": None,
-
-    # Logo for login form in dark themes
-    "login_logo_dark": None,
-
-    # CSS classes that are applied to the logo
-    "site_logo_classes": "img-circle",
-
-    # Relative path to a favicon for your site, will default to site_logo if absent
-    "site_icon": None,
-
-    # Welcome text on the login screen
+    "site_brand": "Foodplaas Admin",
+    "site_logo": None,
     "welcome_sign": "Welcome to Foodplaas Admin",
-
-    # Copyright on the footer
-    "copyright": "Foodplaas Ltd.",
-
-    # List of model admins to search from the search bar, search bar omitted if excluded
+    "copyright": "Foodplaas Ltd",
     "search_model": ["users.User", "products.Product"],
 
-    # Field name on user model that contains avatar image
-    "user_avatar": None,
-
-    # ============= Top Menu Links =============
+    # Top menu links
     "topmenu_links": [
-        # Url that gets reversed (Permissions can be added)
         {"name": "Home", "url": "admin:index", "permissions": ["auth.view_user"]},
-
-        # external url that opens in a new window
-        {"name": "Site", "url": "/", "new_window": True},
-
-        # Custom admin URL
-        {"name": "Category Manager", "url": "/products/admin/categories/", "new_window": False, "icon": "fas fa-tags"},
+        {"name": "View Site", "url": "/", "new_window": True},
     ],
 
-    # ============= User Menu Links =============
+    # User menu links
     "usermenu_links": [
         {"name": "Support", "url": "https://github.com/farridav/django-jazzmin/issues", "new_window": True},
+        {"model": "users.user"}
     ],
 
-    # ============= Sidebar Configuration =============
-    "show_sidebar": True,
+    # Sidebar configuration
     "navigation_expanded": True,
-
-    # Hide these apps when generating side menu
+    "show_sidebar": True,
     "hide_apps": [],
-
-    # Hide these models when generating side menu
     "hide_models": [],
+    "order_with_respect_to": ["users", "products", "orders", "wallet", "affiliates"],
 
-    # Order of apps/models
-    "order_with_respect_to": ["users", "products", "orders", "wallet", "affiliates", "analytics"],
-
-    # ============= Icons =============
-    # Icons that are used for various apps and models
+    # Icons
     "icons": {
-        # Users app
         "users.User": "fas fa-user",
         "users.UserProfile": "fas fa-id-card",
-
-        # Products app
         "products.Category": "fas fa-tags",
         "products.Product": "fas fa-shopping-basket",
         "products.ProductImage": "fas fa-image",
         "products.ProductReview": "fas fa-star",
-
-        # Orders app
         "orders.Order": "fas fa-shopping-cart",
         "orders.OrderItem": "fas fa-box",
-
-        # Affiliates app
         "affiliates.Referral": "fas fa-user-friends",
         "affiliates.AffiliateSettings": "fas fa-cog",
         "affiliates.Commission": "fas fa-percentage",
-
-        # Wallet app
+        "affiliates.Withdrawal": "fas fa-hand-holding-usd",
         "wallet.Wallet": "fas fa-wallet",
         "wallet.Transaction": "fas fa-exchange-alt",
-
-        # Analytics app
-        "analytics.DailyReport": "fas fa-chart-bar",
-        "analytics.SalesReport": "fas fa-chart-line",
+        "wallet.WithdrawalRequest": "fas fa-download",
     },
 
+    # ============= CRITICAL FIX - FORCE LIGHT MODE =============
+    "theme": "litera",
+    "theme_mode": "light",               # ফোর্স লাইট মোড
+    "default_theme": "litera",
+    "default_theme_mode": "light",
+    "dark_mode_theme": None,
+    "show_ui_builder": False,
+
     # ============= Custom Links =============
-    # Add custom links to the sidebar
     "custom_links": {
         "products": [
-            {
-                "name": "🎯 Category Manager",
-                "url": "/products/admin/categories/",
-                "icon": "fas fa-tags",
-                "permissions": ["products.view_category"]
-            },
-            {
-                "name": "➕ Add Category (Custom)",
-                "url": "/products/admin/categories/add/",
-                "icon": "fas fa-plus-circle",
-                "permissions": ["products.add_category"]
-            },
-            {
-                "name": "📊 Product Analytics",
-                "url": "/analytics/products/",
-                "icon": "fas fa-chart-pie",
-                "permissions": ["products.view_product"]
-            }
+            {"name": "🎯 Category Manager", "url": "/products/admin/categories/", "icon": "fas fa-tags", "permissions": ["products.view_category"]},
+            {"name": "➕ Add Category", "url": "/products/admin/categories/add/", "icon": "fas fa-plus-circle", "permissions": ["products.add_category"]},
+            {"name": "📊 Product Analytics", "url": "/analytics/products/", "icon": "fas fa-chart-pie", "permissions": ["products.view_product"]}
         ],
         "orders": [
-            {
-                "name": "📊 Sales Analytics",
-                "url": "/analytics/dashboard/",
-                "icon": "fas fa-chart-line",
-                "permissions": ["orders.view_order"]
-            },
-            {
-                "name": "🚚 Delivery Status",
-                "url": "/orders/delivery/dashboard/",
-                "icon": "fas fa-truck",
-                "permissions": ["orders.view_order"]
-            }
+            {"name": "📊 Sales Analytics", "url": "/analytics/dashboard/", "icon": "fas fa-chart-line", "permissions": ["orders.view_order"]},
+            {"name": "🚚 Delivery Status", "url": "/orders/delivery/dashboard/", "icon": "fas fa-truck", "permissions": ["orders.view_order"]}
         ],
         "affiliates": [
-            {
-                "name": "💰 Commission Settings",
-                "url": "/admin/affiliates/affiliatesettings/1/change/",
-                "icon": "fas fa-coins",
-                "permissions": ["affiliates.view_affiliatesettings"]
-            },
-            {
-                "name": "📈 Affiliate Dashboard",
-                "url": "/affiliates/dashboard/",
-                "icon": "fas fa-chart-bar",
-                "permissions": ["affiliates.view_referral"]
-            }
+            {"name": "💰 Commission Settings", "url": "/admin/affiliates/affiliatesettings/", "icon": "fas fa-coins", "permissions": ["affiliates.view_affiliatesettings"]},
+            {"name": "📈 Affiliate Dashboard", "url": "/affiliates/dashboard/", "icon": "fas fa-chart-bar", "permissions": ["affiliates.view_referral"]}
         ],
         "wallet": [
-            {
-                "name": "💳 Pending Payouts",
-                "url": "/wallet/admin/payouts/",
-                "icon": "fas fa-clock",
-                "permissions": ["wallet.view_transaction"]
-            }
+            {"name": "💳 Pending Payouts", "url": "/wallet/admin/payouts/", "icon": "fas fa-clock", "permissions": ["wallet.view_transaction"]}
         ]
     },
 
-    # Icons that are used when one is not manually specified
     "default_icon_parents": "fas fa-chevron-circle-right",
     "default_icon_children": "fas fa-circle",
-
-    # ============= UI Settings =============
     "related_modal_active": False,
-
-    # Custom css/js files
     "custom_css": None,
     "custom_js": None,
 
-    # Show the UI builder
-    "show_ui_builder": False,
-
-    # ============= Changeform Settings =============
     "changeform_format": "horizontal_tabs",
     "changeform_format_overrides": {
         "users.User": "collapsible",
@@ -328,30 +237,49 @@ JAZZMIN_SETTINGS = {
 }
 
 # ============================================
-# JAZZMIN UI TWEAKS
+# JAZZMIN UI TWEAKS - FINAL FIX
 # ============================================
+
 JAZZMIN_UI_TWEAKS = {
+    # Navbar - সম্পূর্ণ লাইট
+    "navbar": "navbar-light bg-white",
     "navbar_small_text": False,
+    "navbar_fixed": True,
+
+    # Sidebar - সম্পূর্ণ লাইট (এই অংশটা গুরুত্বপূর্ণ)
+    "sidebar": "sidebar-light-primary",
+    "sidebar_small_text": False,
+    "sidebar_fixed": True,
+
+    # Footer
     "footer_small_text": False,
+    "footer_fixed": False,
+
+    # Body
     "body_small_text": False,
     "brand_small_text": False,
     "brand_colour": "navbar-success",
-    "accent": "accent-teal",
-    "navbar": "navbar-dark",
-    "no_navbar_border": False,
-    "navbar_fixed": False,
+
+    # Accent
+    "accent": "accent-primary",
+
+    # Layout
     "layout_boxed": False,
-    "footer_fixed": False,
-    "sidebar_fixed": False,
-    "sidebar": "sidebar-dark-success",
+    "no_navbar_border": True,
+
+    # Sidebar nav options
     "sidebar_nav_small_text": False,
     "sidebar_disable_expand": False,
     "sidebar_nav_child_indent": False,
     "sidebar_nav_compact_style": False,
     "sidebar_nav_legacy_style": False,
     "sidebar_nav_flat_style": False,
-    "theme": "default",
+
+    # Theme - ফোর্স লাইট
+    "theme": "litera",
     "dark_mode_theme": None,
+
+    # Buttons
     "button_classes": {
         "primary": "btn-primary",
         "secondary": "btn-secondary",
@@ -359,9 +287,12 @@ JAZZMIN_UI_TWEAKS = {
         "warning": "btn-warning",
         "danger": "btn-danger",
         "success": "btn-success"
-    }
+    },
 }
 
+# ============================================
+# LOGOUT SETTINGS
+# ============================================
 LOGOUT_ON_GET = True
 
 # ============================================
@@ -399,6 +330,7 @@ EMAIL_PORT = 2525
 EMAIL_USE_TLS = True
 EMAIL_HOST_USER = 'your-mailtrap-username'
 EMAIL_HOST_PASSWORD = 'your-mailtrap-password'
+
 # ============================================
 # SECURITY SETTINGS (update for production)
 # ============================================
@@ -412,15 +344,6 @@ if not DEBUG:
     SECURE_HSTS_SECONDS = 31536000
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
     SECURE_HSTS_PRELOAD = True
-
-# ============================================
-# CONTEXT PROCESSORS
-# ============================================
-from django.conf import global_settings
-
-TEMPLATES[0]['OPTIONS']['context_processors'] += [
-    'core.context_processors.currency_context',
-]
 
 # ============================================
 # SITE ID

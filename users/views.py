@@ -218,7 +218,7 @@ def custom_login(request):
     return render(request, 'users/login.html')
 
 def register(request):
-    """Customer registration"""
+    """Customer registration with affiliate tracking"""
     if request.method == 'POST':
         email = request.POST.get('email')
         first_name = request.POST.get('first_name')
@@ -226,6 +226,10 @@ def register(request):
         phone = request.POST.get('phone')
         password = request.POST.get('password')
         password_confirm = request.POST.get('password_confirm')
+        
+        # অ্যাফিলিয়েট কোড যোগ করুন
+        referral_code = request.POST.get('referral_code')  # নতুন ফিল্ড
+        affiliate_code_from_cookie = request.COOKIES.get('referral_code') or request.session.get('referral_code')
 
         # Validation
         if not all([email, first_name, last_name, phone, password, password_confirm]):
@@ -250,13 +254,53 @@ def register(request):
                     phone=phone,
                     role=User.Role.CUSTOMER
                 )
-
-                # Auto login after registration
+                
+                # ============ অ্যাফিলিয়েট ট্র্যাকিং ============
+                # 1. ফর্ম থেকে রেফারেল কোড নিন
+                final_referral_code = referral_code or affiliate_code_from_cookie
+                
+                if final_referral_code:
+                    try:
+                        # অ্যাফিলিয়েট খুঁজুন
+                        affiliate = User.objects.get(
+                            affiliate_code=final_referral_code,
+                            role='AFFILIATE',
+                            is_active=True
+                        )
+                        
+                        # Referral তৈরি করুন
+                        from affiliates.models import Referral
+                        Referral.objects.create(
+                            affiliate=affiliate,
+                            referred_user=user,
+                            referral_code=final_referral_code,
+                            has_made_purchase=False
+                        )
+                        
+                        # কুকি থেকে কোড রিমুভ করুন
+                        response = redirect('users:dashboard')
+                        response.delete_cookie('referral_code')
+                        
+                        # সেশন থেকে রিমুভ করুন
+                        if 'referral_code' in request.session:
+                            del request.session['referral_code']
+                            
+                        messages.success(request, _(f'You were referred by affiliate: {affiliate.email}'))
+                        
+                    except User.DoesNotExist:
+                        # ভুল অ্যাফিলিয়েট কোড, ইগনোর করুন
+                        pass
+                
+                # ============ অটো লগইন ============
                 user = authenticate(request, email=email, password=password)
                 if user is not None:
                     login(request, user)
                     messages.success(request, _('Registration successful! Welcome to Foodplaas.'))
-                    return redirect('users:dashboard')
+                    
+                    # রেসপন্সে কুকি ক্লিয়ার করুন
+                    response = redirect('users:dashboard')
+                    response.delete_cookie('referral_code')
+                    return response
                 else:
                     messages.error(request, _('Login failed after registration. Please try logging in manually.'))
                     return redirect('users:login')
@@ -269,7 +313,6 @@ def register(request):
             return render(request, 'users/register.html')
 
     return render(request, 'users/register.html')
-
 
 @login_required
 def vendor_registration_status(request):

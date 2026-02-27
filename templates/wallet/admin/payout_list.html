@@ -1,0 +1,98 @@
+{% extends 'admin/base_site.html' %}
+{% load i18n static %}
+
+{% block extrastyle %}
+{{ block.super }}
+<style>
+    .payout-card {
+        border-left: 4px solid #28a745;
+    }
+    .badge-pending {
+        background-color: #ffc107;
+        color: #212529;
+    }
+    .badge-completed {
+        background-color: #28a745;
+        color: white;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1>{% trans "Pending Payouts" %}</h1>
+            <p class="text-muted">{% trans "Manage affiliate and vendor payouts" %}</p>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card payout-card">
+                <div class="card-body">
+                    <h5 class="card-title">{% trans "Total Pending" %}</h5>
+                    <h3>{{ pending_count|default:"0" }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">{% trans "Total Amount" %}</h5>
+                    <h3>{{ total_amount|default:"0" }} KD</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Payouts Table -->
+    <div class="card">
+        <div class="card-header">
+            <h5>{% trans "Withdrawal Requests" %}</h5>
+        </div>
+        <div class="card-body">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>{% trans "User" %}</th>
+                        <th>{% trans "Amount" %}</th>
+                        <th>{% trans "Payment Method" %}</th>
+                        <th>{% trans "Status" %}</th>
+                        <th>{% trans "Date" %}</th>
+                        <th>{% trans "Actions" %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for payout in payouts %}
+                    <tr>
+                        <td>{{ payout.wallet.user.email }}</td>
+                        <td>{{ payout.amount }} KD</td>
+                        <td>{{ payout.get_payment_method_display }}</td>
+                        <td>
+                            <span class="badge {% if payout.status == 'pending' %}badge-pending{% else %}badge-completed{% endif %}">
+                                {{ payout.get_status_display }}
+                            </span>
+                        </td>
+                        <td>{{ payout.created_at|date:"Y-m-d H:i" }}</td>
+                        <td>
+                            <a href="{% url 'admin:wallet_withdrawalrequest_change' payout.id %}" 
+                               class="btn btn-sm btn-primary">
+                                <i class="fas fa-eye"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center">
+                            {% trans "No payout requests found" %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

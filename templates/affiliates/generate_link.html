@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+{% load static i18n %}
+
+{% block title %}{% trans "Generate Referral Link" %} | Foodplaas{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow">
+                <div class="card-header bg-success text-white">
+                    <h4 class="mb-0"><i class="fas fa-link me-2"></i>{% trans "Your Referral Link" %}</h4>
+                </div>
+                <div class="card-body">
+                    {% if referral_link %}
+                    <div class="text-center mb-4">
+                        <i class="fas fa-check-circle fa-4x text-success mb-3"></i>
+                        <h5>{% trans "Your referral link is ready!" %}</h5>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">{% trans "Your Affiliate Code:" %}</label>
+                        <div class="input-group">
+                            <input type="text" class="form-control" id="affiliateCode" value="{{ affiliate_code }}" readonly>
+                            <button class="btn btn-outline-primary copy-btn" onclick="copyCode()">
+                                <i class="fas fa-copy"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">{% trans "Your Referral Link:" %}</label>
+                        <div class="input-group">
+                            <input type="text" class="form-control" id="referralLink" value="{{ referral_link }}" readonly>
+                            <button class="btn btn-outline-primary copy-btn" onclick="copyLink()">
+                                <i class="fas fa-copy"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        {% trans "Share this link with your friends. When they register using this link, you'll earn commission on their purchases!" %}
+                    </div>
+                    
+                    <div class="text-center mt-4">
+                        <a href="{% url 'affiliates:dashboard' %}" class="btn btn-success">
+                            <i class="fas fa-tachometer-alt me-2"></i>{% trans "Go to Dashboard" %}
+                        </a>
+                    </div>
+                    
+                    {% else %}
+                    <div class="text-center mb-4">
+                        <i class="fas fa-link fa-4x text-muted mb-3"></i>
+                        <h5>{% trans "Generate your referral link" %}</h5>
+                        <p class="text-muted">{% trans "Click the button below to generate your unique referral link" %}</p>
+                    </div>
+                    
+                    <form method="post" action="{% url 'affiliates:generate_referral_link' %}">
+                        {% csrf_token %}
+                        <div class="text-center">
+                            <button type="submit" class="btn btn-success btn-lg">
+                                <i class="fas fa-magic me-2"></i>{% trans "Generate Link" %}
+                            </button>
+                        </div>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function copyCode() {
+    const codeInput = document.getElementById('affiliateCode');
+    codeInput.select();
+    document.execCommand('copy');
+    
+    // Show tooltip or notification
+    alert('{% trans "Affiliate code copied!" %}');
+}
+
+function copyLink() {
+    const linkInput = document.getElementById('referralLink');
+    linkInput.select();
+    document.execCommand('copy');
+    
+    // Show tooltip or notification
+    alert('{% trans "Referral link copied!" %}');
+}
+</script>
+{% endblock %}

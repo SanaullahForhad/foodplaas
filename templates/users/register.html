@@ -12,9 +12,17 @@
                     <h4 class="mb-0"><i class="fas fa-user-plus me-2"></i> {% trans "Create Account" %}</h4>
                 </div>
                 <div class="card-body p-4">
+                    <!-- অ্যাফিলিয়েট মেসেজ দেখান (যদি কুকি থেকে আসে) -->
+                    {% if request.COOKIES.referral_code %}
+                    <div class="alert alert-info">
+                        <i class="fas fa-gift me-2"></i>
+                        {% trans "You were referred by an affiliate! Complete registration to get special benefits." %}
+                    </div>
+                    {% endif %}
+
                     <form method="post">
                         {% csrf_token %}
-                        
+
                         <div class="row mb-3">
                             <div class="col-md-6">
                                 <label class="form-label">{% trans "First Name" %}</label>
@@ -25,17 +33,36 @@
                                 <input type="text" class="form-control" name="last_name" required>
                             </div>
                         </div>
-                        
+
                         <div class="mb-3">
                             <label class="form-label">{% trans "Email Address" %}</label>
                             <input type="email" class="form-control" name="email" required>
                         </div>
-                        
+
                         <div class="mb-3">
                             <label class="form-label">{% trans "Phone Number" %}</label>
                             <input type="tel" class="form-control" name="phone" required>
                         </div>
-                        
+
+                        <!-- অ্যাফিলিয়েট কোড ফিল্ড (অপশনাল) -->
+                        <div class="mb-3" id="affiliateField">
+                            <label class="form-label">
+                                <i class="fas fa-user-friends text-warning me-1"></i>
+                                {% trans "Referral Code (Optional)" %}
+                            </label>
+                            <div class="input-group">
+                                <input type="text" class="form-control" name="referral_code" 
+                                       placeholder="{% trans 'Enter affiliate code' %}"
+                                       value="{{ request.COOKIES.referral_code|default:'' }}">
+                                <button class="btn btn-outline-secondary" type="button" id="clearAffiliate">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                            <small class="text-muted">
+                                {% trans "If you were referred by an affiliate, enter their code here to get special benefits" %}
+                            </small>
+                        </div>
+
                         <div class="row mb-3">
                             <div class="col-md-6">
                                 <label class="form-label">{% trans "Password" %}</label>
@@ -46,30 +73,30 @@
                                 <input type="password" class="form-control" name="password_confirm" required>
                             </div>
                         </div>
-                        
+
                         <div class="mb-4 form-check">
                             <input type="checkbox" class="form-check-input" id="register_terms" required>
                             <label class="form-check-label" for="register_terms">
                                 {% trans "I agree to the" %} <a href="#">{% trans "Terms and Conditions" %}</a> {% trans "and" %} <a href="#">{% trans "Privacy Policy" %}</a>
                             </label>
                         </div>
-                        
+
                         <div class="d-grid">
                             <button type="submit" class="btn btn-primary btn-lg">
                                 <i class="fas fa-user-check me-2"></i> {% trans "Create Account" %}
                             </button>
                         </div>
                     </form>
-                    
+
                     <div class="mt-4 text-center">
                         <p class="mb-2">{% trans "Already have an account?" %}</p>
                         <a href="{% url 'users:login' %}" class="btn btn-outline-primary">
                             {% trans "Login Here" %}
                         </a>
                     </div>
-                    
+
                     <hr class="my-4">
-                    
+
                     <div class="text-center">
                         <p class="mb-2">{% trans "Want to sell on Foodplaas?" %}</p>
                         <a href="{% url 'users:vendor_register' %}" class="btn btn-success me-2">
@@ -84,4 +111,23 @@
         </div>
     </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Clear affiliate code button
+    document.getElementById('clearAffiliate')?.addEventListener('click', function() {
+        document.querySelector('input[name="referral_code"]').value = '';
+    });
+
+    // If referral code from cookie exists, highlight it
+    const cookieCode = '{{ request.COOKIES.referral_code|default:"" }}';
+    if (cookieCode) {
+        const field = document.querySelector('input[name="referral_code"]');
+        if (field) {
+            field.value = cookieCode;
+            field.classList.add('border-warning');
+        }
+    }
+});
+</script>
 {% endblock %}
