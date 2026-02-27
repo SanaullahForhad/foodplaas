@@ -245,20 +245,27 @@ JAZZMIN_UI_TWEAKS = {
     "navbar": "navbar-light bg-white",
     "navbar_small_text": False,
     "navbar_fixed": True,
+    "navbar_classes": "navbar-light bg-white",  # অতিরিক্ত নিশ্চয়তা
 
-    # Sidebar - সম্পূর্ণ লাইট (এই অংশটা গুরুত্বপূর্ণ)
+    # Sidebar - সম্পূর্ণ লাইট (ফোর্স করে লাইট করছি)
     "sidebar": "sidebar-light-primary",
     "sidebar_small_text": False,
     "sidebar_fixed": True,
+    "sidebar_classes": "sidebar-light-primary",  # অতিরিক্ত নিশ্চয়তা
 
     # Footer
     "footer_small_text": False,
     "footer_fixed": False,
+    "footer_classes": "bg-light",
 
     # Body
     "body_small_text": False,
+    "body_classes": "bg-light",
+
+    # Brand
     "brand_small_text": False,
     "brand_colour": "navbar-success",
+    "brand_classes": "text-dark",
 
     # Accent
     "accent": "accent-primary",
@@ -275,9 +282,11 @@ JAZZMIN_UI_TWEAKS = {
     "sidebar_nav_legacy_style": False,
     "sidebar_nav_flat_style": False,
 
-    # Theme - ফোর্স লাইট
+    # Theme
     "theme": "litera",
     "dark_mode_theme": None,
+    "default_theme": "litera",
+    "default_theme_mode": "light",
 
     # Buttons
     "button_classes": {
@@ -288,6 +297,11 @@ JAZZMIN_UI_TWEAKS = {
         "danger": "btn-danger",
         "success": "btn-success"
     },
+
+    # Dark mode completely disabled
+    "dark_mode_theme": None,
+    "use_google_fonts": True,
+    "show_ui_builder": False,
 }
 
 # ============================================
